@@ -1,0 +1,4 @@
+import {NextResponse} from 'next/server';import {fail,dbMissing,invalid} from '@/lib/api';import {prisma,hasDatabase} from '@/lib/db';import {mapProduct} from '@/lib/catalog';import {isAdmin,unauthorized} from '@/lib/auth';import {featuredPatchSchema} from '@/lib/validation';
+import {z} from 'zod';
+const bodySchema=featuredPatchSchema.extend({id:z.string().min(1)});
+export async function PATCH(req:Request){if(!isAdmin(req))return unauthorized();if(!hasDatabase())return dbMissing();const p=bodySchema.safeParse(await req.json().catch(()=>null));if(!p.success)return invalid('Informe id e featured: true ou false');try{const row=await prisma.product.update({where:{id:p.data.id},data:{featured:p.data.featured},include:{category:true}});return NextResponse.json(mapProduct(row))}catch{return fail('NOT_FOUND','Produto não encontrado',404)}}
