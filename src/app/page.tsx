@@ -4,6 +4,7 @@ import {categoryLabels} from '@/data/products';
 import {listProducts} from '@/lib/catalog';
 import {catalogQuerySchema} from '@/lib/validation';
 import {ProductCard,CatalogSkeleton} from '@/components/product-card';
+import {FeaturedCarousel} from '@/components/featured-carousel';
 export const dynamic='force-dynamic';
 // Server-first: catálogo renderiza no servidor, filtros vivem na URL
 // (?cat=gold&q=...), client só nas ilhas (botão adicionar, header).
@@ -17,9 +18,8 @@ export default async function Home({searchParams}:{searchParams:Promise<Record<s
  const sp=await searchParams;
  const {cat,q}=catalogQuerySchema.parse({cat:sp.cat,q:sp.q});
  const href=(c:string)=>`/?cat=${c}${q?`&q=${encodeURIComponent(q)}`:''}#catalogo`;
- return <><section className="hero"><h1>Giga Tech</h1>
-  <p>Relógios, smartwatches, áudio, beleza e automotivo. Pix e atendimento no WhatsApp.</p>
-  <a className="btn" href="#catalogo">Ver catálogo</a></section>
+ const featured=(await listProducts()).slice(0,5);
+ return <><FeaturedCarousel products={featured}/>
  <section className="section" id="catalogo"><h2>Catálogo</h2>
   <form method="get" action="/#catalogo" className="row">
    <input name="q" placeholder="Buscar produto..." defaultValue={q} style={{maxWidth:360}}/>

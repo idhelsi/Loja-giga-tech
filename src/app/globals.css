@@ -10,3 +10,38 @@
 .profile-chip{display:inline-flex;align-items:center;gap:8px}.profile-link{display:inline-flex;align-items:center;gap:8px}.avatar{width:36px;height:36px;border-radius:50%;object-fit:cover;border:2px solid #c9a44c}.avatar-initial{display:inline-flex;align-items:center;justify-content:center;background:#6d28d9;color:white;font-weight:bold}.avatar-large{width:110px;height:110px;font-size:44px}@media(max-width:767px){.profile-name{display:none}}
 
 :root{--bg:#080a09;--panel:#101512;--gold:#06ed9d;--text:#fff;--muted:#c9d1cc;--line:#1f2a24}body{background:#080a09;color:#fff}.header{background:rgba(8,10,9,.95)}.drawer{background:#080a09!important}.btn{background:#06ed9d;color:#080a09}.logo span{color:#06ed9d}.card{background:#101512;border-color:#1f2a24}.price{color:#06ed9d}
+
+/* modelo antigo Giga + carrossel */
+.carousel{position:relative;display:flex;align-items:center;gap:12px;margin:24px 5vw;padding:20px;border:1px solid #06ed9d66;border-radius:18px;overflow:hidden}
+.carousel-slide{flex:1;display:grid;grid-template-columns:minmax(180px,420px) 1fr;align-items:center;gap:28px;min-height:260px}
+.carousel-slide img{width:100%;height:280px;object-fit:cover;border-radius:14px}
+.carousel-icon{font-size:120px;text-align:center}
+.carousel-slide h2{font-size:clamp(28px,4vw,48px);margin:8px 0}
+.carousel-slide strong{font-size:30px;color:#06ed9d}
+.carousel-btn{z-index:2;width:44px;height:44px;border-radius:50%;border:1px solid #06ed9d;background:#000a;color:#fff;font-size:28px;cursor:pointer}
+.carousel-dots{position:absolute;bottom:12px;left:50%;transform:translateX(-50%);display:flex;gap:8px}
+.carousel-dots button{width:10px;height:10px;border-radius:50%;border:0;background:#fff6;cursor:pointer}
+.carousel-dots button.active{background:#06ed9d}
+.grid{grid-template-columns:repeat(auto-fill,250px);justify-content:center}
+.card{width:250px;height:380px;padding:0;overflow:hidden;background:rgba(255,255,255,.88);color:#000;border:0;border-radius:10px;display:flex;flex-direction:column}
+.card .product-img,.card .icon{width:100%;height:240px;object-fit:cover;font-size:90px;display:grid;place-items:center;background:#eee}
+.card h3{margin:10px 14px 4px;font-size:17px;color:#000;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.card p,.card small{display:none}
+.card .price{margin:4px 14px;color:#000;font-size:22px;font-weight:bold}
+.card .row{margin:auto 12px 12px;flex-wrap:nowrap}
+.card .btn{background:#06ed9d;color:#000;border-color:#06ed9d;padding:9px 12px;white-space:nowrap}
+.card .ghost{background:transparent}
+.cart-icon{position:relative;display:inline-flex;align-items:center;padding:8px}
+.cart-badge{position:absolute;top:-2px;right:-4px;background:#06ed9d;color:#000;border-radius:999px;min-width:20px;height:20px;display:grid;place-items:center;font-size:12px;font-weight:bold}
+.logo-img{height:52px;width:auto;max-width:180px;object-fit:contain;display:block}
+.nav-mobile-auth{display:none}
+@media(max-width:767px){.carousel{margin:16px;padding:12px}.carousel-slide{grid-template-columns:1fr;gap:12px;text-align:center}.carousel-slide img{height:220px}.carousel-btn{position:absolute;top:110px}.carousel-btn:first-child{left:8px}.carousel-btn:nth-of-type(2){right:8px}.grid{grid-template-columns:repeat(auto-fill,minmax(160px,1fr))}.card{width:100%;height:340px}.card .product-img,.card .icon{height:190px}.nav-mobile-auth{display:flex;align-items:center;gap:6px}.logo-img{height:42px;max-width:130px}}
+
+.old-footer{background:#080a09;border-top:1px solid #06ed9d55;padding:40px 5vw 24px;text-align:left;color:#fff}
+.footer-area{display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:32px;max-width:1100px;margin:auto}
+.footer-title{font-size:20px;font-weight:bold;text-transform:uppercase}
+.footer-bar{width:56px;height:4px;background:#06ed9d;margin:10px 0 20px;border-radius:99px}
+.footer-line{display:flex;align-items:center;gap:14px;margin:14px 0;color:#fff}
+.footer-ball{width:42px;height:42px;border-radius:50%;display:grid;place-items:center;font-weight:bold;background:#fff;color:#000}
+.footer-ball.whatsapp{background:#128c7e;color:#fff}.footer-ball.instagram{background:#c13584;color:#fff}.footer-ball.pix{background:#09bfb1;color:#fff}
+.footer-rights{text-align:center;border-top:1px solid #ffffff22;margin-top:32px;padding-top:20px;color:#ccc}
