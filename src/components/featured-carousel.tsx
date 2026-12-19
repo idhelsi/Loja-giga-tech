@@ -1,5 +1,5 @@
 'use client';
-import Link from 'next/link';import {useEffect,useState} from 'react';import {money,type Product} from '@/data/products';
+import Link from 'next/link';import {useEffect,useState} from 'react';import {money,type Product} from '@/lib/product-types';
 export function FeaturedCarousel({products}:{products:Product[]}){
  const [i,setI]=useState(0);const n=products.length;
  useEffect(()=>{if(n<2)return;const t=setInterval(()=>setI(v=>(v+1)%n),4000);return()=>clearInterval(t)},[n]);
