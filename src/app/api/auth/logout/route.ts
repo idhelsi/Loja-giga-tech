@@ -1,0 +1,2 @@
+import {NextResponse} from 'next/server';import {cookies} from 'next/headers';import {prisma,hasDatabase} from '@/lib/db';import {tokenHash} from '@/lib/security';import {checkOrigin} from '@/lib/api';
+export async function POST(req:Request){const o=checkOrigin(req);if(o)return o;const c=await cookies(),t=c.get('giga_session')?.value;if(t&&hasDatabase())await prisma.session.deleteMany({where:{tokenHash:tokenHash(t)}});c.set('giga_session','',{httpOnly:true,secure:process.env.NODE_ENV==='production',sameSite:'lax',path:'/',maxAge:0});return NextResponse.json({ok:true})}
