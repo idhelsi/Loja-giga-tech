@@ -57,6 +57,7 @@ model Product {
   badge String?
   delivery String @default("A combinar")
   status ProductStatus @default(ACTIVE)
+  featured Boolean @default(false)
   orderItems OrderItem[]
   cartItems CartItem[]
   createdAt DateTime @default(now())
