@@ -3,7 +3,6 @@ import {prisma,hasDatabase} from '../db';
 import {createCharge} from '../payments';
 import {cancelPendingOrder,expireStalePendingOrders} from '../orders';
 import {createAddress} from './addresses';
-import {products as fallback} from '@/data/products';
 import type {CheckoutInput} from '../validation';
 import type {Prisma} from '@prisma/client';
 import crypto from 'node:crypto';
@@ -14,14 +13,7 @@ export class CheckoutError extends Error{constructor(message:string,public statu
 // servidor, baixa em transação, snapshot de item/endereço congelado no pedido.
 export async function checkout(d:CheckoutInput,user:{id:string;email:string}|null){
  const code='WE'+crypto.randomBytes(9).toString('hex').toUpperCase();
- if(!hasDatabase()){
-  const items=[];for(const i of d.items){const p=fallback.find(x=>(x.id===i.productId||x.slug===i.slug)&&(!x.status||x.status==='ACTIVE'));
-   if(!p)throw new CheckoutError('Produto inválido');items.push({name:p.name,qty:i.qty,price:p.price})}
-  const total=items.reduce((s,i)=>s+i.price*i.qty,0);
-  try{const charge=await createCharge(d.provider,{code,email:d.email,total,items});
-   return {...charge,orderId:code,total,persisted:false,message:charge.message+' DATABASE_URL ausente: pedido não persistido.'}}
-  catch(e){throw new CheckoutError(e instanceof Error?e.message:'Erro ao criar cobrança',502)}
- }
+ if(!hasDatabase())throw new CheckoutError('Banco de dados indisponível',503);
  await expireStalePendingOrders().catch(()=>{});
  const order=await prisma.$transaction(async (tx:Prisma.TransactionClient)=>{
   let customer=user?await tx.customer.findUnique({where:{id:user.id}}):null;
