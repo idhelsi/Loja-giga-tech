@@ -1,0 +1,6 @@
+'use client';import {useState} from 'react';import Link from 'next/link';import {useStore} from '@/lib/store';
+export default function Page(){const s=useStore();const [msg,setMsg]=useState('');async function submit(e:React.FormEvent<HTMLFormElement>){e.preventDefault();const f=new FormData(e.currentTarget);const r=await fetch('/api/auth/login',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({email:f.get('email'),password:f.get('password')})});const d=await r.json();if(!r.ok){setMsg(d.message);return}
+ // merge carrinho guest no banco
+ if(s.items.length){await fetch('/api/cart',{method:'PUT',headers:{'Content-Type':'application/json'},body:JSON.stringify({items:s.items.map(i=>({productId:i.product.id,slug:i.product.slug,qty:i.qty}))})});s.clear()}
+ setMsg('Login realizado. Carrinho sincronizado.');}
+return <section className="panel"><h1>Entrar</h1><form onSubmit={submit}><label>E-mail<input name="email" type="email" required/></label><label>Senha<input name="password" type="password" required minLength={10}/></label><button className="btn">Entrar</button></form>{msg&&<p className="notice">{msg}</p>}<p>Sem conta? <Link href="/cadastro">Cadastre-se</Link></p></section>}
