@@ -2,7 +2,7 @@
 import {create} from 'zustand';
 import {persist,createJSONStorage} from 'zustand/middleware';
 import {useEffect,useMemo,type ReactNode} from 'react';
-import type {Product} from '@/data/products';
+import type {Product} from '@/lib/product-types';
 export type CartLine={productId:string;slug:string;qty:number};
 export type CartItem={product:Product;qty:number};
 export type Order={id:string;createdAt:string;total:number;status:string;character:string;server:string;faction:string;items:{name:string;qty:number;price:number}[];payment:string};
