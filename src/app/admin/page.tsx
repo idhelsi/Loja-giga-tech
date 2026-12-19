@@ -1,13 +1,13 @@
 'use client';
 import {useEffect,useState} from 'react';
-import {money,type Product} from '@/data/products';
+import {money,type Product} from '@/lib/product-types';
 type Form={name:string;slug:string;description:string;categorySlug:string;categoryName:string;price:string;oldPrice:string;stock:string;imageUrl:string;icon:string;badge:string;delivery:string;status:string;featured:boolean};
 const cats=[['relogios','Relógios'],['smartwatches','Smartwatches'],['audio','Áudio'],['beleza','Beleza'],['automotivo','Automotivo']];
 const empty:Form={name:'',slug:'',description:'',categorySlug:'relogios',categoryName:'Relógios',price:'',oldPrice:'',stock:'1',imageUrl:'',icon:'◆',badge:'',delivery:'Entrega combinada',status:'DRAFT',featured:false};
 const slugify=(s:string)=>s.normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase().replace(/[^a-z0-9]+/g,'-').replace(/^-|-$/g,'');
 export default function Page(){
  const [token,setToken]=useState(()=>typeof window==='undefined'?'':sessionStorage.getItem('giga-admin-token')||'');
- const [products,setProducts]=useState<Product[]>([]);const [orders,setOrders]=useState<unknown[]>([]);
+ const [products,setProducts]=useState<Product[]>([]);const [orders,setOrders]=useState<unknown[]>([]);const [reviews,setReviews]=useState<{id:string;name:string;rating:number;comment:string;approved:boolean;createdAt:string;productName:string}[]>([]);
  const [form,setForm]=useState<Form>(empty);const [editing,setEditing]=useState('');const [msg,setMsg]=useState('');
  const headers=()=>({Authorization:`Bearer ${token}`,'Content-Type':'application/json'});
  async function load(){const r=await fetch('/api/products?admin=1',{headers:headers()});const d=await r.json();if(r.ok)setProducts(d);else setMsg(d.message||'Token inválido');const o=await fetch('/api/admin/orders',{headers:headers()});if(o.ok)setOrders(await o.json())}
@@ -20,6 +20,8 @@ export default function Page(){
   const body={...form,slug:form.slug||slugify(form.name),price:Number(form.price.replace(',','.')),oldPrice:form.oldPrice?Number(form.oldPrice.replace(',','.')):null,stock:Number(form.stock),imageUrl:form.imageUrl||null,badge:form.badge||null};
   const r=await fetch(editing?`/api/products/${editing}`:'/api/products',{method:editing?'PATCH':'POST',headers:headers(),body:JSON.stringify(body)});const d=await r.json();setMsg(r.ok?'✅ Produto salvo no banco.':(d.message||'Erro ao salvar'));if(r.ok){setForm(empty);setEditing('');load()}}
  async function del(id:string){if(!confirm('Excluir este produto?'))return;const r=await fetch(`/api/products/${id}`,{method:'DELETE',headers:headers()});setMsg(r.ok?'Produto excluído.':'Erro ao excluir');load()}
+ async function toggleReview(id:string,approved:boolean){const r=await fetch(`/api/admin/reviews/${id}`,{method:'PATCH',headers:headers(),body:JSON.stringify({approved})});if(r.ok){setReviews(rs=>rs.map(x=>x.id===id?{...x,approved}:x));setMsg(approved?'✅ Avaliação publicada.':'Avaliação despublicada.')}else setMsg('Erro ao moderar avaliação.')}
+ async function delReview(id:string){if(!confirm('Excluir esta avaliação?'))return;const r=await fetch(`/api/admin/reviews/${id}`,{method:'DELETE',headers:headers()});if(r.ok){setReviews(rs=>rs.filter(x=>x.id!==id));setMsg('Avaliação excluída.')}else setMsg('Erro ao excluir avaliação.')}
  async function toggleFeatured(p:Product,featured:boolean){setProducts(ps=>ps.map(x=>x.id===p.id?{...x,featured}:x));const r=await fetch(`/api/admin/products/${p.id}`,{method:'PATCH',headers:headers(),body:JSON.stringify({featured})});if(r.ok)setMsg(featured?'⭐ Produto no carrossel.':'Produto fora do carrossel.');else{setProducts(ps=>ps.map(x=>x.id===p.id?{...x,featured:!featured}:x));setMsg('Erro ao atualizar destaque do carrossel.')}}
  return <section className="panel" style={{maxWidth:1200}}><h1>Admin giga-tech</h1>
  <label>Senha do admin (ADMIN_TOKEN)<input type="password" autoComplete="current-password" value={token} onChange={e=>setToken(e.target.value)} placeholder="Cole o token da Vercel"/><small>Fica salvo só nesta aba (sessionStorage).</small></label>
@@ -43,4 +45,5 @@ export default function Page(){
  <button className="btn">{editing?'Salvar alterações':'Adicionar produto'}</button>
  {editing&&<button type="button" className="chip" onClick={()=>{setEditing('');setForm(empty)}}>Cancelar edição</button>}</form>
  <div><h2>Produtos ({products.length})</h2>{products.map(p=><div className="line" key={p.id}><span>{p.imageUrl&&<img src={p.imageUrl} alt="" style={{width:54,height:54,objectFit:'cover',borderRadius:8,verticalAlign:'middle',marginRight:8}}/>}<b>{p.name}</b><br/>{p.categoryName||p.category} · {money(p.price)} · estoque {p.stock} · {p.status==='ACTIVE'?'Publicado':p.status==='DRAFT'?'Rascunho':'Arquivado'}</span><span className="row"><label className="row"><input type="checkbox" checked={!!p.featured} onChange={e=>toggleFeatured(p,e.target.checked)}/> Destaque carrossel</label><button className="chip" onClick={()=>edit(p)}>Editar</button><button className="chip" onClick={()=>del(p.id)}>Excluir</button></span></div>)}
- <h2>Pedidos no banco ({orders.length})</h2><pre style={{whiteSpace:'pre-wrap'}}>{JSON.stringify(orders,null,2).slice(0,4000)}</pre></div></div></section>}
+ <h2>Avaliações ({reviews.length})</h2>{reviews.length===0&&<p>Nenhuma avaliação ainda.</p>}{reviews.map(r=><div className="line" key={r.id}><span><b>{'★'.repeat(r.rating)}{'☆'.repeat(5-r.rating)}</b> {r.productName}<br/>{r.name}: {r.comment||'(sem comentário)'}<br/><small>{new Date(r.createdAt).toLocaleString('pt-BR')} · {r.approved?'✅ Publicada':'🚫 Despublicada'}</small></span><span className="row"><button className="chip" onClick={()=>toggleReview(r.id,!r.approved)}>{r.approved?'Despublicar':'Publicar'}</button><button className="chip" onClick={()=>delReview(r.id)}>Excluir</button></span></div>)}
+  <h2>Pedidos no banco ({orders.length})</h2><pre style={{whiteSpace:'pre-wrap'}}>{JSON.stringify(orders,null,2).slice(0,4000)}</pre></div></div></section>}
