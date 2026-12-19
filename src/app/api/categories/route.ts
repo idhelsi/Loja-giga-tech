@@ -1,2 +1,2 @@
-import {NextResponse} from 'next/server';import {prisma,hasDatabase} from '@/lib/db';import {categoryLabels} from '@/data/products';
+import {NextResponse} from 'next/server';import {prisma,hasDatabase} from '@/lib/db';import {categoryLabels} from '@/lib/product-types';
 export async function GET(){if(!hasDatabase())return NextResponse.json(Object.entries(categoryLabels).map(([slug,name])=>({slug,name})));const rows=await prisma.category.findMany({orderBy:{sortOrder:'asc'}});return NextResponse.json(rows.length?rows:Object.entries(categoryLabels).map(([slug,name])=>({slug,name})))}
