@@ -1,5 +1,5 @@
 export type Category='relogios'|'smartwatches'|'audio'|'beleza'|'automotivo';
-export type Product={id:string;slug:string;name:string;category:Category;description:string;price:number;oldPrice?:number;badge?:string;delivery:string;icon:string;stock:number;imageUrl?:string;categoryName?:string;status?:string};
+export type Product={id:string;slug:string;name:string;category:Category;description:string;price:number;oldPrice?:number;badge?:string;delivery:string;icon:string;stock:number;imageUrl?:string;categoryName?:string;status?:string;featured?:boolean};
 export const categoryLabels:Record<Category,string>={relogios:'Relógios',smartwatches:'Smartwatches',audio:'Áudio',beleza:'Beleza',automotivo:'Automotivo'};
 export const products:Product[]=[
  {
@@ -12,6 +12,7 @@ export const products:Product[]=[
   "delivery": "Entrega combinada",
   "icon": "◆",
   "stock": 20,
+  "featured": true,
   "imageUrl": "https://raw.githubusercontent.com/idhelsi/Loja-giga-tech/main/img/reverde.jpeg"
  },
  {
@@ -24,6 +25,7 @@ export const products:Product[]=[
   "delivery": "Entrega combinada",
   "icon": "◆",
   "stock": 20,
+  "featured": true,
   "imageUrl": "https://raw.githubusercontent.com/idhelsi/Loja-giga-tech/main/img/reluxo.jpeg"
  },
  {
@@ -36,6 +38,7 @@ export const products:Product[]=[
   "delivery": "Entrega combinada",
   "icon": "◆",
   "stock": 20,
+  "featured": true,
   "imageUrl": "https://raw.githubusercontent.com/idhelsi/Loja-giga-tech/main/img/relige.jpeg"
  },
  {
@@ -48,6 +51,7 @@ export const products:Product[]=[
   "delivery": "Entrega combinada",
   "icon": "◆",
   "stock": 20,
+  "featured": true,
   "imageUrl": "https://raw.githubusercontent.com/idhelsi/Loja-giga-tech/main/img/relige2.jpeg"
  },
  {
@@ -60,6 +64,7 @@ export const products:Product[]=[
   "delivery": "Entrega combinada",
   "icon": "◆",
   "stock": 20,
+  "featured": true,
   "imageUrl": "https://raw.githubusercontent.com/idhelsi/Loja-giga-tech/main/img/relige3.jpeg"
  },
  {
