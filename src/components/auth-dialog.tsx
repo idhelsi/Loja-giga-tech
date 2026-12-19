@@ -1,0 +1,67 @@
+'use client';
+import {useEffect,useRef,useState} from 'react';
+import Link from 'next/link';
+import {useCartStore} from '@/lib/store';
+import {identifySchema,loginSchema,registerSchema} from '@/lib/validation';
+type Step='email'|'login'|'register';
+// Dialog em etapas (padrão B7Store): e-mail -> login ou cadastro.
+// Montado sempre no header (fechado), abre sem flash de página nova.
+export function AuthDialog(){
+ const ref=useRef<HTMLDialogElement>(null);
+ const [step,setStep]=useState<Step>('email');
+ const [email,setEmail]=useState('');const [msg,setMsg]=useState('');const [busy,setBusy]=useState(false);
+ const clear=useCartStore(s=>s.clear);
+ const [user,setUser]=useState<{name:string;avatarUrl?:string|null}|null>(null);
+ useEffect(()=>{fetch('/api/auth/me').then(r=>r.ok?r.json():null).then(setUser).catch(()=>{})},[]);
+ async function logout(){await fetch('/api/auth/logout',{method:'POST'});window.location.reload()}
+ function open(){setStep('email');setMsg('');ref.current?.showModal()}
+ async function post(url:string,body:unknown){
+  const r=await fetch(url,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(body)});
+  return {ok:r.ok,data:await r.json().catch(()=>({}))};
+ }
+ async function submit(e:React.FormEvent<HTMLFormElement>){
+  e.preventDefault();if(busy)return;setBusy(true);setMsg('');
+  const f=new FormData(e.currentTarget);
+  try{
+   if(step==='email'){
+    const v=identifySchema.safeParse({email:String(f.get('email')||'')});
+    if(!v.success){setMsg('E-mail inválido');return}
+    const {ok,data}=await post('/api/auth/identify',v.data);
+    if(!ok){setMsg(data.message||'Erro');return}
+    setEmail(v.data.email);
+    if(data.guest){setMsg('Este e-mail foi usado como visitante. Fale com a loja para ativar a conta.');return}
+    setStep(data.exists?'login':'register');return;
+   }
+   if(step==='login'){
+    const v=loginSchema.safeParse({email,password:String(f.get('password')||'')});
+    if(!v.success){setMsg('Senha mínima de 10 caracteres');return}
+    const {ok,data}=await post('/api/auth/login',v.data);
+    if(!ok){setMsg(data.message||'Erro');return}
+    clear();window.location.reload();return;
+   }
+   const v=registerSchema.safeParse({name:String(f.get('name')||''),email,password:String(f.get('password')||'')});
+   if(!v.success){setMsg('Confira nome, e-mail e senha (mín. 10)');return}
+   const {ok,data}=await post('/api/auth/register',v.data);
+   if(!ok){setMsg(data.message||'Erro');return}
+   clear();window.location.reload();
+  }finally{setBusy(false)}
+ }
+ return <>
+  {user?<span className="profile-chip"><Link href="/perfil" className="profile-link">{user.avatarUrl?<img src={user.avatarUrl} alt="" className="avatar"/>:<span className="avatar avatar-initial">{user.name.charAt(0).toUpperCase()}</span>}<span className="profile-name">{user.name.split(' ')[0]}</span></Link><button className="chip" onClick={logout}>Sair</button></span>:<button className="chip" onClick={open}>Entrar</button>}
+  <dialog ref={ref} className="auth-dialog">
+   <form onSubmit={submit}>
+    <h2>{step==='email'?'Entrar ou criar conta':step==='login'?'Bem-vindo de volta':'Criar conta'}</h2>
+    {step==='email'&&<label>E-mail<input name="email" type="email" required autoFocus/></label>}
+    {step!=='email'&&<p className="notice">{email}</p>}
+    {step==='register'&&<label>Nome<input name="name" required autoFocus/></label>}
+    {step!=='email'&&<label>Senha<input name="password" type="password" required minLength={10} autoFocus={step==='login'}/></label>}
+    {msg&&<p className="notice">{msg}</p>}
+    <div className="row">
+     <button className="btn" disabled={busy}>{busy?'Aguarde...':step==='email'?'Continuar':step==='login'?'Entrar':'Cadastrar'}</button>
+     {step!=='email'&&<button type="button" className="chip" onClick={()=>setStep('email')}>Trocar e-mail</button>}
+     <button type="button" className="chip" onClick={()=>ref.current?.close()}>Fechar</button>
+    </div>
+   </form>
+  </dialog>
+ </>;
+}
