@@ -45,3 +45,16 @@
 .footer-ball{width:42px;height:42px;border-radius:50%;display:grid;place-items:center;font-weight:bold;background:#fff;color:#000}
 .footer-ball.whatsapp{background:#128c7e;color:#fff}.footer-ball.instagram{background:#c13584;color:#fff}.footer-ball.pix{background:#09bfb1;color:#fff}
 .footer-rights{text-align:center;border-top:1px solid #ffffff22;margin-top:32px;padding-top:20px;color:#ccc}
+
+/* avaliação 5 estrelas */
+.rating-stars{display:inline-flex;align-items:center;gap:6px;margin:2px 0}
+.rating-stars .star{color:#888;font-size:17px;line-height:1}
+.rating-stars .star.on{color:#f5b301}
+.rating-stars small{display:inline!important;color:inherit;opacity:.75}
+.card .rating-stars{margin:0 14px}
+.reviews{margin-top:36px;border-top:1px solid #8884;padding-top:20px}
+.review{padding:12px 0;border-bottom:1px solid #8883}
+.review b{margin-left:8px}.review small{margin-left:8px;opacity:.7}
+.star-picker{display:flex;align-items:center;gap:2px;margin:8px 0}
+.star-picker button{background:none;border:0;cursor:pointer;font-size:34px;line-height:1;color:#888;padding:2px}
+.star-picker button.on{color:#f5b301}

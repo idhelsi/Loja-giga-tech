@@ -1,6 +1,6 @@
 import {Suspense} from 'react';
 import Link from 'next/link';
-import {categoryLabels} from '@/data/products';
+import {categoryLabels} from '@/lib/product-types';
 import {listProducts} from '@/lib/catalog';
 import {catalogQuerySchema} from '@/lib/validation';
 import {ProductCard,CatalogSkeleton} from '@/components/product-card';
