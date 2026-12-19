@@ -1,0 +1,198 @@
+generator client {
+  provider = "prisma-client-js"
+}
+datasource db {
+  provider = "postgresql"
+  url = env("DATABASE_URL")
+}
+enum ProductStatus {
+  ACTIVE
+  DRAFT
+  ARCHIVED
+}
+enum OrderStatus {
+  PENDING
+  PAID
+  PROCESSING
+  DELIVERED
+  CANCELLED
+  REFUNDED
+}
+enum PaymentProvider {
+  DEMO
+  INTER
+  MERCADO_PAGO
+}
+enum PaymentStatus {
+  PENDING
+  APPROVED
+  REJECTED
+  CANCELLED
+  REFUNDED
+  DEMO_PENDING
+  ERROR
+}
+model Category {
+  id String @id @default(cuid())
+  slug String @unique
+  name String
+  description String?
+  sortOrder Int @default(0)
+  products Product[]
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+}
+model Product {
+  id String @id @default(cuid())
+  slug String @unique
+  name String
+  description String
+  categoryId String
+  category Category @relation(fields:[categoryId],references:[id],onDelete:Restrict)
+  priceCents Int
+  oldPriceCents Int?
+  stock Int @default(0)
+  imageUrl String?
+  icon String @default("◆")
+  badge String?
+  delivery String @default("A combinar")
+  status ProductStatus @default(ACTIVE)
+  orderItems OrderItem[]
+  cartItems CartItem[]
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+  @@index([categoryId,status])
+}
+model Customer {
+  id String @id @default(cuid())
+  name String
+  email String @unique
+  phone String?
+  avatarUrl String?
+  passwordHash String?
+  role String @default("CUSTOMER")
+  active Boolean @default(true)
+  orders Order[]
+  addresses Address[]
+  cart Cart?
+  sessions Session[]
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+}
+model AdminUser {
+  id String @id @default(cuid())
+  name String
+  email String @unique
+  passwordHash String
+  role String @default("ADMIN")
+  active Boolean @default(true)
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+}
+model Order {
+  id String @id @default(cuid())
+  code String @unique
+  customerId String
+  customer Customer @relation(fields:[customerId],references:[id],onDelete:Restrict)
+  status OrderStatus @default(PENDING)
+  subtotalCents Int
+  discountCents Int @default(0)
+  totalCents Int
+  // Snapshot congelado na compra: mudar cadastro/endereço depois não altera pedido.
+  customerName String @default("")
+  customerEmail String @default("")
+  shipRecipient String?
+  shipZip String?
+  shipStreet String?
+  shipNumber String?
+  shipComplement String?
+  shipDistrict String?
+  shipCity String?
+  shipState String?
+  characterName String
+  serverName String
+  faction String
+  notes String?
+  items OrderItem[]
+  payments Payment[]
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+  @@index([status,createdAt])
+}
+model OrderItem {
+  id String @id @default(cuid())
+  orderId String
+  order Order @relation(fields:[orderId],references:[id],onDelete:Cascade)
+  productId String?
+  product Product? @relation(fields:[productId],references:[id],onDelete:SetNull)
+  productName String
+  unitPriceCents Int
+  quantity Int
+  totalCents Int
+  createdAt DateTime @default(now())
+}
+model Payment {
+  id String @id @default(cuid())
+  orderId String
+  order Order @relation(fields:[orderId],references:[id],onDelete:Cascade)
+  provider PaymentProvider
+  method String
+  status PaymentStatus @default(PENDING)
+  amountCents Int
+  externalId String?
+  preferenceId String?
+  checkoutUrl String?
+  pixCopyPaste String?
+  qrCodeBase64 String?
+  rawPayload Json?
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+  @@index([provider,externalId])
+}
+model Session {
+  id String @id @default(cuid())
+  customerId String
+  customer Customer @relation(fields:[customerId],references:[id],onDelete:Cascade)
+  tokenHash String @unique
+  expiresAt DateTime
+  createdAt DateTime @default(now())
+  @@index([customerId,expiresAt])
+}
+model Cart {
+  id String @id @default(cuid())
+  customerId String @unique
+  customer Customer @relation(fields:[customerId],references:[id],onDelete:Cascade)
+  items CartItem[]
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+}
+model CartItem {
+  id String @id @default(cuid())
+  cartId String
+  cart Cart @relation(fields:[cartId],references:[id],onDelete:Cascade)
+  productId String
+  product Product @relation(fields:[productId],references:[id],onDelete:Cascade)
+  quantity Int
+  unitPriceCentsSnapshot Int
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+  @@unique([cartId,productId])
+}
+model Address {
+  id String @id @default(cuid())
+  customerId String
+  customer Customer @relation(fields:[customerId],references:[id],onDelete:Cascade)
+  label String @default("Principal")
+  recipient String
+  zip String
+  street String
+  number String
+  complement String?
+  district String
+  city String
+  state String
+  isDefault Boolean @default(false)
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+  @@index([customerId,isDefault])
+}
