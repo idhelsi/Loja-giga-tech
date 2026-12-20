@@ -47,13 +47,14 @@ test('checkout da Giga sem campos de jogo: WhatsApp e forma de entrega',()=>{
  assert.match(page,/Endereço de entrega/);
  const schema=read('src/lib/validation.ts');
  assert.match(schema,/phone:z\.string/);
- assert.match(schema,/deliveryMethod:z\.enum\(\['Entrega combinada','Retirada combinada','Envio a combinar'\]\)/);
+ assert.match(schema,/shippingOption:shippingOptionSchema/);
+ assert.match(schema,/z\.enum\(\['pickup','standard','express'\]\)/);
  assert.doesNotMatch(schema,/character:|server:|faction:/);
  const produto=read('src/app/produto/[slug]/page.tsx');
  assert.doesNotMatch(produto,/personagem|servidor|facção/i);
- assert.match(produto,/Combine a entrega pelo WhatsApp/);
+ assert.match(produto,/ShippingCalculator/);
  const pedidos=read('src/app/pedidos/page.tsx');
  assert.doesNotMatch(pedidos,/characterName|serverName|faction/);
- assert.match(read('src/lib/services/checkout.ts'),/characterName:d\.phone,serverName:d\.deliveryMethod,faction:''/);
+ assert.match(read('src/lib/services/checkout.ts'),/characterName:d\.phone,serverName:deliveryLabel,faction:''/);
  assert.match(read('src/app/api/orders/route.ts'),/phone:characterName,deliveryMethod:serverName/);
  assert.match(read('src/app/api/admin/orders/route.ts'),/phone:characterName,deliveryMethod:serverName/)});
