@@ -8,8 +8,8 @@ type SupportThread={id:string;name:string;contact:string;customer?:{id:string;na
 type Faq={id:string;slug:string;question:string;answer:string;sortOrder:number;active:boolean;createdAt:string;updatedAt:string};
 type FaqForm={question:string;answer:string;sortOrder:string;active:boolean};
 type OrderItem={quantity?:number;productName?:string};
-type Order={id?:string;code?:string;status?:string;subtotalCents?:number;shippingCents?:number;shippingMethod?:string;shippingZone?:string;shippingEta?:string;shippingWeightGrams?:number;shipZip?:string;shipCity?:string;shipState?:string;totalCents?:number;customerName?:string;customerEmail?:string;phone?:string;deliveryMethod?:string;createdAt?:string;customer?:{name?:string;email?:string}|null;items?:OrderItem[]};
-type Tab='produtos'|'pedidos'|'avaliacoes'|'entrega'|'perguntas'|'duvidas';
+type Order={id?:string;code?:string;status?:string;subtotalCents?:number;discountCents?:number;pixDiscountPercent?:number;shippingCents?:number;shippingMethod?:string;shippingZone?:string;shippingEta?:string;shippingWeightGrams?:number;shipZip?:string;shipCity?:string;shipState?:string;totalCents?:number;customerName?:string;customerEmail?:string;phone?:string;deliveryMethod?:string;createdAt?:string;customer?:{name?:string;email?:string}|null;items?:OrderItem[]};
+type Tab='produtos'|'pedidos'|'avaliacoes'|'entrega'|'pagamento'|'perguntas'|'duvidas';
 type ZoneForm={label:string;base:string;extra:string;stdMin:string;stdMax:string;expMin:string;expMax:string;active:boolean};
 type ShipForm={pickupEnabled:boolean;freeAbove:string;expressPercent:string;zones:Record<ShippingZoneId,ZoneForm>};
 const centsToReais=(c:number)=>(c/100).toFixed(2).replace('.',',');
@@ -56,6 +56,7 @@ export default function Page(){
  const [products,setProducts]=useState<Product[]>([]);const [orders,setOrders]=useState<Order[]>([]);const [reviews,setReviews]=useState<Review[]>([]);
  const [support,setSupport]=useState<SupportThread[]>([]);const [replyDraft,setReplyDraft]=useState<Record<string,string>>({});
  const [shipForm,setShipForm]=useState<ShipForm|null>(null);const [shipMsg,setShipMsg]=useState('');const [shipSaving,setShipSaving]=useState(false);
+ const [pixPercent,setPixPercent]=useState<string|null>(null);const [pixMsg,setPixMsg]=useState('');const [pixSaving,setPixSaving]=useState(false);
  const [faqs,setFaqs]=useState<Faq[]>([]);const [faqForm,setFaqForm]=useState<FaqForm>(emptyFaq);const [editingFaq,setEditingFaq]=useState('');const [faqDrawerOpen,setFaqDrawerOpen]=useState(false);const [faqSearch,setFaqSearch]=useState('');
  const [form,setForm]=useState<Form>(empty);const [editing,setEditing]=useState('');const [drawerOpen,setDrawerOpen]=useState(false);
  const [msg,setMsg]=useState('');const [formMsg,setFormMsg]=useState('');
@@ -71,18 +72,20 @@ export default function Page(){
    const d=await r.json().catch(()=>({}));
    if(!r.ok){setActive(false);setMsg(d.message||'Chave inválida. Confira e tente de novo.');return}
    setProducts(Array.isArray(d)?d:[]);setActive(true);sessionStorage.setItem(TOKEN_KEY,tok);
-   const [o,rv,s,sh,fq]=await Promise.all([
+   const [o,rv,s,sh,fq,pc]=await Promise.all([
     fetch('/api/admin/orders',{headers:headers(tok)}),
     fetch('/api/admin/reviews',{headers:headers(tok)}),
     HAS_SUPPORT?fetch('/api/admin/support',{headers:headers(tok)}):Promise.resolve(null),
     fetch('/api/admin/shipping',{headers:headers(tok)}),
     fetch('/api/admin/faq',{headers:headers(tok)}),
+    fetch('/api/admin/store-config',{headers:headers(tok)}),
    ]);
    if(o.ok)setOrders(await o.json());
    if(rv.ok)setReviews(await rv.json());
    if(s&&s.ok)setSupport(await s.json());
    if(sh.ok)setShipForm(shipFormFrom(await sh.json()));
    if(fq.ok)setFaqs(await fq.json());
+   if(pc.ok){const cfg=await pc.json();setPixPercent(String(cfg.pixDiscountPercent??0))}
   }catch{setActive(false);setMsg('Não consegui validar a chave agora. Tente de novo.')}
   finally{setChecking(false)}
  }
@@ -100,7 +103,7 @@ export default function Page(){
  function openNew(){setEditing('');setForm(empty);setFormMsg('');setDrawerOpen(true)}
  function openEdit(p:Product){setEditing(p.id);setFormMsg('');setForm({name:p.name,slug:p.slug,description:p.description,categorySlug:p.category,categoryName:p.categoryName||p.category,price:String(p.price),oldPrice:p.oldPrice?String(p.oldPrice):'',stock:String(p.stock),weightGrams:String(p.weightGrams??500),widthCm:p.widthCm?String(p.widthCm):'',heightCm:p.heightCm?String(p.heightCm):'',depthCm:p.depthCm?String(p.depthCm):'',imageUrl:p.imageUrl||'',icon:p.icon,badge:p.badge||'',delivery:p.delivery,status:p.status||'ACTIVE',featured:!!p.featured});setDrawerOpen(true)}
  function closeDrawer(){setDrawerOpen(false);setEditing('');setForm(empty);setFormMsg('')}
- function logout(){sessionStorage.removeItem(TOKEN_KEY);setToken('');setActive(false);setProducts([]);setOrders([]);setReviews([]);setSupport([]);setFaqs([]);setShipForm(null);closeDrawer();closeFaqDrawer();setMsg('Admin desativado nesta aba.')}
+ function logout(){sessionStorage.removeItem(TOKEN_KEY);setToken('');setActive(false);setProducts([]);setOrders([]);setReviews([]);setSupport([]);setFaqs([]);setShipForm(null);setPixPercent(null);setPixMsg('');closeDrawer();closeFaqDrawer();setMsg('Admin desativado nesta aba.')}
  const setZone=(id:ShippingZoneId,k:keyof ZoneForm,v:string|boolean)=>setShipForm(f=>f?{...f,zones:{...f.zones,[id]:{...f.zones[id],[k]:v}}}:f);
  async function saveShipping(e:React.FormEvent){e.preventDefault();if(!shipForm||shipSaving)return;setShipSaving(true);setShipMsg('');
   const body:ShippingConfigData={
@@ -120,6 +123,17 @@ export default function Page(){
    else setShipMsg(d.message||'Erro ao salvar. Confira os valores e prazos.');
   }catch{setShipMsg('Erro de conexão ao salvar a tabela de entrega.')}
   finally{setShipSaving(false)}}
+ async function savePixDiscount(e:React.FormEvent){e.preventDefault();if(pixPercent===null||pixSaving)return;
+  const value=Number(pixPercent);
+  if(!Number.isInteger(value)||value<0||value>50){setPixMsg('Informe um número inteiro de 0 a 50. 0 desliga o desconto.');return}
+  setPixSaving(true);setPixMsg('');
+  try{
+   const r=await fetch('/api/admin/store-config',{method:'PUT',headers:headers(),body:JSON.stringify({pixDiscountPercent:value})});
+   const d=await r.json().catch(()=>({}));
+   if(r.ok){setPixPercent(String(d.pixDiscountPercent??value));setPixMsg(value>0?`✅ Desconto Pix de ${value}% salvo. Já vale na hora para a loja inteira.`:'✅ Desconto Pix desligado (0%). Já vale na hora.')}
+   else setPixMsg(d.message||'Erro ao salvar o desconto Pix.');
+  }catch{setPixMsg('Erro de conexão ao salvar o desconto Pix.')}
+  finally{setPixSaving(false)}}
  async function onImage(file?:File){if(!file)return;if(!file.type.startsWith('image/')){setFormMsg('Escolha um arquivo de imagem.');return}
   const bmp=await createImageBitmap(file);const scale=Math.min(1,900/bmp.width);const c=document.createElement('canvas');c.width=Math.round(bmp.width*scale);c.height=Math.round(bmp.height*scale);c.getContext('2d')!.drawImage(bmp,0,0,c.width,c.height);set('imageUrl',c.toDataURL('image/jpeg',0.82));setFormMsg('Imagem pronta. Salve o produto para gravar.')}
  async function submit(e:React.FormEvent){e.preventDefault();
@@ -181,6 +195,7 @@ export default function Page(){
     <button type="button" className={`chip${tab==='pedidos'?' active':''}`} aria-pressed={tab==='pedidos'} onClick={()=>setTab('pedidos')}>Pedidos ({orders.length})</button>
     <button type="button" className={`chip${tab==='avaliacoes'?' active':''}`} aria-pressed={tab==='avaliacoes'} onClick={()=>setTab('avaliacoes')}>Avaliações ({reviews.length})</button>
     <button type="button" className={`chip${tab==='entrega'?' active':''}`} aria-pressed={tab==='entrega'} onClick={()=>setTab('entrega')}>🚚 Entrega</button>
+    <button type="button" className={`chip${tab==='pagamento'?' active':''}`} aria-pressed={tab==='pagamento'} onClick={()=>setTab('pagamento')}>💳 Pagamento</button>
     <button type="button" className={`chip${tab==='perguntas'?' active':''}`} aria-pressed={tab==='perguntas'} onClick={()=>setTab('perguntas')}>Perguntas frequentes ({faqs.length})</button>
     {HAS_SUPPORT&&<button type="button" className={`chip${tab==='duvidas'?' active':''}`} aria-pressed={tab==='duvidas'} onClick={()=>setTab('duvidas')}>Conversas ({openSupport} abertas)</button>}
    </nav>
@@ -219,7 +234,7 @@ export default function Page(){
        <td><b>{o.code||o.id||'—'}</b></td>
        <td>{o.customerName||o.customer?.name||'—'}{(o.customerEmail||o.customer?.email)&&<><br/><small>{o.customerEmail||o.customer?.email}</small></>}{o.phone&&<><br/><small>WhatsApp: {o.phone}</small></>}{o.deliveryMethod&&<><br/><small>{o.deliveryMethod}{typeof o.shippingCents==='number'?` · frete ${o.shippingCents===0?'grátis':money(o.shippingCents/100)}`:''}</small></>}{o.shipZip&&<><br/><small>CEP {o.shipZip}{o.shipCity?` · ${o.shipCity}/${o.shipState||''}`:''}</small></>}{o.shippingWeightGrams?<><br/><small>Peso total: {o.shippingWeightGrams} g{o.shippingEta?` · prazo: ${o.shippingEta}`:''}</small></>:null}</td>
        <td>{(o.items||[]).map(it=>`${it.quantity||1}x ${it.productName||'item'}`).join(', ')||'—'}</td>
-       <td>{typeof o.totalCents==='number'?money(o.totalCents/100):'—'}{typeof o.subtotalCents==='number'&&typeof o.shippingCents==='number'&&<><br/><small>produtos {money(o.subtotalCents/100)} + frete {money(o.shippingCents/100)}</small></>}</td>
+       <td>{typeof o.totalCents==='number'?money(o.totalCents/100):'—'}{typeof o.subtotalCents==='number'&&typeof o.shippingCents==='number'&&<><br/><small>produtos {money(o.subtotalCents/100)}{typeof o.discountCents==='number'&&o.discountCents>0?` − desconto Pix${o.pixDiscountPercent?` (${o.pixDiscountPercent}%)`:''} ${money(o.discountCents/100)}`:''} + frete {money(o.shippingCents/100)}</small></>}</td>
        <td><span className="status-badge">{o.status||'—'}</span></td>
        <td>{o.createdAt?new Date(o.createdAt).toLocaleString('pt-BR'):'—'}</td>
        <td><details className="order-details"><summary>Ver</summary><pre>{JSON.stringify(o,null,2)}</pre></details></td>
@@ -260,6 +275,17 @@ export default function Page(){
       </div>
      </fieldset>})}
      <button className="btn" disabled={shipSaving}>{shipSaving?'Salvando…':'Salvar tabela de entrega'}</button>
+    </form>}
+   </div>}
+
+   {tab==='pagamento'&&<div>
+    <h2>Desconto no Pix</h2>
+    <p className="ship-hint">Aqui você escolhe quantos % de desconto o cliente ganha pagando no Pix. <b>0 desliga</b> o desconto. Exemplo: com <b>5</b>, um produto de R$ 100 sai por <b>R$ 95 no Pix</b> e continua <b>R$ 100 no cartão</b>. O desconto é só nos produtos — <b>o frete não entra</b> na conta. Salvou, <b>vale na hora</b> na loja inteira (cards, produto, carrinho e checkout); pedidos já feitos não mudam.</p>
+    {pixMsg&&<p className="notice" role="status">{pixMsg}</p>}
+    {pixPercent===null&&<p>Carregando o desconto Pix…</p>}
+    {pixPercent!==null&&<form onSubmit={savePixDiscount}>
+     <label>Desconto Pix (%)<input type="number" min="0" max="50" step="1" inputMode="numeric" value={pixPercent} onChange={e=>setPixPercent(e.target.value)}/><small>Número inteiro de 0 a 50. Ex.: 5 = 5% de desconto nos produtos pagando no Pix.</small></label>
+     <button className="btn" disabled={pixSaving}>{pixSaving?'Salvando…':'Salvar desconto Pix'}</button>
     </form>}
    </div>}
 
