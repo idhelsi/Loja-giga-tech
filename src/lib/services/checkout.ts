@@ -1,6 +1,6 @@
 import 'server-only';
 import {prisma,hasDatabase} from '../db';
-import {createCharge} from '../payments';
+import {createCharge,paymentProviderConfigured,safePaymentPayload,type Charge} from '../payments';
 import {cancelPendingOrder,expireStalePendingOrders} from '../orders';
 import {createAddress} from './addresses';
 import {quoteShipping,SHIPPING_OPTION_LABELS,DEFAULT_WEIGHT_GRAMS} from '../shipping';
@@ -11,12 +11,32 @@ import crypto from 'node:crypto';
 
 export class CheckoutError extends Error{constructor(message:string,public status=400){super(message)}}
 
+const PAYMENT_UNAVAILABLE_MESSAGE='O pagamento online ainda não está liberado. Finalize sua compra pelo WhatsApp da loja.';
+const PAYMENT_FAILED_MESSAGE='Não foi possível iniciar o pagamento agora. Tente de novo em instantes.';
+
+// Barreira antes de qualquer escrita: sem pagamento real configurado em
+// produção, nenhum pedido é criado, nenhum estoque baixa e nenhum dado
+// pessoal novo é gravado.
+function assertPaymentAvailable(provider:'mercado_pago'|'inter'){
+ if(!paymentProviderConfigured(provider))throw new CheckoutError(PAYMENT_UNAVAILABLE_MESSAGE,503);
+}
+
+// Resposta mínima ao navegador: nada de ecoar nome/e-mail/telefone/endereço
+// nem ids internos do provedor de volta para o cliente.
+function checkoutResponse(charge:Charge,code:string,total:number){
+ return {orderId:code,status:charge.status,total,provider:charge.provider,
+  ...(charge.checkoutUrl?{checkoutUrl:charge.checkoutUrl}:{}),
+  ...(charge.pixCopyPaste?{pixCopyPaste:charge.pixCopyPaste}:{}),
+  message:charge.message};
+}
+
 // Service de checkout: rota só valida e chama. Preço/estoque conferidos no
 // servidor, baixa em transação, snapshot de item/endereço congelado no pedido.
 // FRETE: recalculado aqui pela tabela própria (src/lib/shipping.ts) com o
 // peso real gravado em cada produto e a opção escolhida — nenhum valor de
 // frete vindo do navegador é lido. Retirada = 0 e não exige endereço.
 export async function checkout(d:CheckoutInput,user:{id:string;email:string}|null){
+ assertPaymentAvailable(d.provider);
  const code='GT'+crypto.randomBytes(9).toString('hex').toUpperCase();
  if(!hasDatabase())throw new CheckoutError('Banco de dados indisponível',503);
  await expireStalePendingOrders().catch(()=>{});
@@ -73,18 +93,14 @@ export async function checkout(d:CheckoutInput,user:{id:string;email:string}|nul
  let charge;
  try{charge=await createCharge(d.provider,{code,email:d.email,total,items})}
  catch{await cancelPendingOrder(order.id).catch(()=>{});
-  throw new CheckoutError('Não foi possível criar a cobrança; pedido cancelado e estoque devolvido. Tente de novo.',502)}
+  throw new CheckoutError(PAYMENT_FAILED_MESSAGE,503)}
  await prisma.payment.create({data:{orderId:order.id,
   provider:charge.provider==='mercado_pago'?'MERCADO_PAGO':charge.provider==='inter'?'INTER':'DEMO',
   method:d.provider==='mercado_pago'?'checkout_pro':'pix',
   status:charge.provider==='demo'?'DEMO_PENDING':'PENDING',amountCents:order.totalCents,
   externalId:charge.externalId||charge.txid,preferenceId:charge.preferenceId,
-  checkoutUrl:charge.checkoutUrl,pixCopyPaste:charge.pixCopyPaste,rawPayload:charge.raw as never}});
+  checkoutUrl:charge.checkoutUrl,pixCopyPaste:charge.pixCopyPaste,rawPayload:safePaymentPayload({provider:charge.provider,status:charge.status,externalId:charge.externalId||charge.txid,preferenceId:charge.preferenceId})}});
  if(user){const cart=await prisma.cart.findUnique({where:{customerId:user.id}});
   if(cart)await prisma.cartItem.deleteMany({where:{cartId:cart.id}})}
- return {...charge,orderId:code,total,subtotalCents:order.subtotalCents,
-  shippingCents:order.shippingCents,shippingMethod:order.shippingMethod,
-  shippingZone:order.shippingZone,shippingEta:order.shippingEta,
-  shippingWeightGrams:order.shippingWeightGrams,
-  deliveryMethod:SHIPPING_OPTION_LABELS[d.shippingOption],persisted:true};
+ return checkoutResponse(charge,code,total);
 }
