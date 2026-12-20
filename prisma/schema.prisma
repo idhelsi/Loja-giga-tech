@@ -112,6 +112,9 @@ model Order {
   shipDistrict String?
   shipCity String?
   shipState String?
+  // Colunas legadas da base wow-ed, reaproveitadas sem migration:
+  // characterName = telefone/WhatsApp, serverName = forma de entrega,
+  // faction fica vazia. APIs expõem phone/deliveryMethod.
   characterName String
   serverName String
   faction String
