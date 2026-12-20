@@ -1,5 +1,21 @@
 import {PrismaClient} from '@prisma/client';
+import {DEFAULT_SHIPPING_CONFIG} from '../src/lib/shipping';
 const prisma=new PrismaClient();
 const categories=[['relogios','Relógios'],['smartwatches','Smartwatches'],['audio','Áudio'],['beleza','Beleza'],['automotivo','Automotivo']] as const;
-async function main(){for(const [slug,name] of categories)await prisma.category.upsert({where:{slug},update:{name},create:{slug,name}})}
+async function main(){
+ for(const [slug,name] of categories)await prisma.category.upsert({where:{slug},update:{name},create:{slug,name}});
+ // Frete: cria a configuração padrão só se ainda não existir.
+ // update:{} de propósito — seed nunca sobrescreve ajuste do admin.
+ await prisma.shippingConfig.upsert({
+  where:{id:'default'},
+  update:{},
+  create:{
+   id:'default',
+   pickupEnabled:DEFAULT_SHIPPING_CONFIG.pickupEnabled,
+   freeShippingAboveCents:DEFAULT_SHIPPING_CONFIG.freeShippingAboveCents,
+   expressPercent:DEFAULT_SHIPPING_CONFIG.expressPercent,
+   zones:DEFAULT_SHIPPING_CONFIG.zones,
+  },
+ });
+}
 main().finally(()=>prisma.$disconnect());

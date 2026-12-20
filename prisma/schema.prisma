@@ -56,6 +56,13 @@ model Product {
   icon String @default("◆")
   badge String?
   delivery String @default("A combinar")
+  // Peso p/ frete por tabela própria (src/lib/shipping.ts). Default 500 g
+  // até o Douglas pesar cada produto no admin. Dimensões opcionais já
+  // guardadas para uma futura cotação de transportadora.
+  weightGrams Int @default(500)
+  widthCm Int?
+  heightCm Int?
+  depthCm Int?
   status ProductStatus @default(ACTIVE)
   featured Boolean @default(false)
   reviews Review[]
@@ -100,6 +107,14 @@ model Order {
   status OrderStatus @default(PENDING)
   subtotalCents Int
   discountCents Int @default(0)
+  // Snapshot do frete recalculado no servidor (tabela própria): valor,
+  // opção (pickup|standard|express), zona, prazo prometido e peso total.
+  // CEP/cidade/UF ficam em shipZip/shipCity/shipState logo abaixo.
+  shippingCents Int @default(0)
+  shippingMethod String?
+  shippingZone String?
+  shippingEta String?
+  shippingWeightGrams Int @default(0)
   totalCents Int
   // Snapshot congelado na compra: mudar cadastro/endereço depois não altera pedido.
   customerName String @default("")
@@ -134,6 +149,8 @@ model OrderItem {
   productName String
   unitPriceCents Int
   quantity Int
+  // Peso unitário congelado na compra (o do produto pode mudar depois).
+  unitWeightGrams Int @default(500)
   totalCents Int
   createdAt DateTime @default(now())
 }
@@ -201,6 +218,22 @@ model Address {
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt
   @@index([customerId,isDefault])
+}
+
+// Configuração do frete por tabela própria (aba "Entrega" do admin).
+// Linha única id="default": zonas em JSON validado por zod na API
+// (src/lib/validation.ts) e lido com fallback para os valores padrão de
+// src/lib/shipping.ts se a linha sumir ou estiver inválida.
+model ShippingConfig {
+  id String @id @default("default")
+  pickupEnabled Boolean @default(true)
+  // Frete grátis no padrão a partir deste subtotal; 0 = desligado.
+  freeShippingAboveCents Int @default(0)
+  // Adicional do expresso sobre o padrão, em % (80 = padrão + 80%).
+  expressPercent Int @default(80)
+  zones Json
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
 }
 
 // Avaliação 5 estrelas do produto. Publica na hora (approved=true);
