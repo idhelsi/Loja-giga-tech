@@ -107,7 +107,10 @@ model Order {
   customer Customer @relation(fields:[customerId],references:[id],onDelete:Restrict)
   status OrderStatus @default(PENDING)
   subtotalCents Int
+  // Snapshot do desconto Pix: valor em centavos + % vigente na compra
+  // (0 no cartão). Mudar o % no admin depois não altera pedido feito.
   discountCents Int @default(0)
+  pixDiscountPercent Int @default(0)
   // Snapshot do frete recalculado no servidor (tabela própria): valor,
   // opção (pickup|standard|express), zona, prazo prometido e peso total.
   // CEP/cidade/UF ficam em shipZip/shipCity/shipState logo abaixo.
@@ -233,6 +236,16 @@ model ShippingConfig {
   // Adicional do expresso sobre o padrão, em % (80 = padrão + 80%).
   expressPercent Int @default(80)
   zones Json
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+}
+
+// Configuração da loja (aba "Pagamento" do admin). Linha única
+// id="default": % de desconto Pix sobre os produtos (0 = desligado,
+// máximo 50 validado na API). Lido com fallback 0 sem banco/linha.
+model StoreConfig {
+  id String @id @default("default")
+  pixDiscountPercent Int @default(0)
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt
 }

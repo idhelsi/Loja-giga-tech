@@ -18,6 +18,13 @@ async function main(){
    zones:DEFAULT_SHIPPING_CONFIG.zones,
   },
  });
+ // Desconto Pix: cria desligado (0) só se ainda não existir.
+ // update:{} de propósito — seed nunca sobrescreve ajuste do admin.
+ await prisma.storeConfig.upsert({
+  where:{id:'default'},
+  update:{},
+  create:{id:'default',pixDiscountPercent:0},
+ });
  // Perguntas frequentes iniciais: update:{} nunca sobrescreve o admin.
  for(const faq of DEFAULT_FAQS)await prisma.faq.upsert({where:{slug:faq.slug},update:{},create:faq});
 }
