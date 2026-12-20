@@ -5,6 +5,8 @@ import {cancelPendingOrder,expireStalePendingOrders} from '../orders';
 import {createAddress} from './addresses';
 import {quoteShipping,SHIPPING_OPTION_LABELS,DEFAULT_WEIGHT_GRAMS} from '../shipping';
 import {getShippingConfig} from './shipping-config';
+import {getPixDiscountPercent} from './store-config';
+import {pixDiscountCents} from '../pix-discount';
 import type {CheckoutInput} from '../validation';
 import type {Prisma} from '@prisma/client';
 import crypto from 'node:crypto';
@@ -41,6 +43,8 @@ export async function checkout(d:CheckoutInput,user:{id:string;email:string}|nul
  if(!hasDatabase())throw new CheckoutError('Banco de dados indisponível',503);
  await expireStalePendingOrders().catch(()=>{});
  const pickup=d.shippingOption==='pickup';
+ // Inter é só Pix (o schema já recusa cartão); aqui fica a trava do servidor.
+ const paymentMethod=d.provider==='inter'?'pix':d.paymentMethod;
  if(!pickup&&!d.address)throw new CheckoutError('Preencha o endereço de entrega (com CEP) ou escolha retirada na loja');
  const order=await prisma.$transaction(async (tx:Prisma.TransactionClient)=>{
   let customer=user?await tx.customer.findUnique({where:{id:user.id}}):null;
@@ -70,9 +74,16 @@ export async function checkout(d:CheckoutInput,user:{id:string;email:string}|nul
    throw new CheckoutError('Entrega indisponível para este CEP no momento. Escolha retirada na loja ou fale com a gente no WhatsApp.');
   }
   const shippingCents=chosen.cents;
-  const totalCents=subtotalCents+shippingCents;
+  // Desconto Pix: % lido do banco DENTRO da transação (vale o vigente no
+  // fechamento, nunca um % vindo do navegador) e só sobre os produtos —
+  // o frete entra cheio. Frete grátis acima já foi decidido sobre o
+  // subtotal cheio (quoteShipping recebeu subtotalCents sem desconto).
+  const pixPercent=await getPixDiscountPercent(tx);
+  const discountCents=pixDiscountCents(subtotalCents,pixPercent,paymentMethod);
+  const pixDiscountPercent=paymentMethod==='pix'?pixPercent:0;
+  const totalCents=subtotalCents-discountCents+shippingCents;
   const deliveryLabel=SHIPPING_OPTION_LABELS[d.shippingOption];
-  return tx.order.create({data:{code,customerId:customer.id,subtotalCents,shippingCents,
+  return tx.order.create({data:{code,customerId:customer.id,subtotalCents,discountCents,pixDiscountPercent,shippingCents,
    shippingMethod:d.shippingOption,shippingZone:quote.zone,shippingEta:chosen.etaLabel,
    shippingWeightGrams:totalWeightGrams,totalCents,
    customerName:d.name,customerEmail:d.email.toLowerCase(),
@@ -86,8 +97,10 @@ export async function checkout(d:CheckoutInput,user:{id:string;email:string}|nul
  });
  if(user&&d.address&&d.saveAddress&&!pickup)await createAddress(user.id,d.address).catch(()=>{});
  const items=order.items.map((i:{productName:string;quantity:number;unitPriceCents:number})=>({name:i.productName,qty:i.quantity,price:i.unitPriceCents/100}));
- // O frete entra como item da cobrança (Mercado Pago soma os itens);
- // no Inter o valor cobrado já é o total com frete.
+ // O desconto Pix entra como item negativo e o frete como item positivo
+ // (Mercado Pago soma os itens): produtos - desconto + frete = total do
+ // pedido. No Inter o valor cobrado já é esse total.
+ if(order.discountCents>0)items.push({name:`Desconto Pix (-${order.pixDiscountPercent}%)`,qty:1,price:-order.discountCents/100});
  if(order.shippingCents>0)items.push({name:`Frete — ${SHIPPING_OPTION_LABELS[d.shippingOption]}`,qty:1,price:order.shippingCents/100});
  const total=order.totalCents/100;
  let charge;
@@ -96,7 +109,7 @@ export async function checkout(d:CheckoutInput,user:{id:string;email:string}|nul
   throw new CheckoutError(PAYMENT_FAILED_MESSAGE,503)}
  await prisma.payment.create({data:{orderId:order.id,
   provider:charge.provider==='mercado_pago'?'MERCADO_PAGO':charge.provider==='inter'?'INTER':'DEMO',
-  method:d.provider==='mercado_pago'?'checkout_pro':'pix',
+  method:paymentMethod,
   status:charge.provider==='demo'?'DEMO_PENDING':'PENDING',amountCents:order.totalCents,
   externalId:charge.externalId||charge.txid,preferenceId:charge.preferenceId,
   checkoutUrl:charge.checkoutUrl,pixCopyPaste:charge.pixCopyPaste,rawPayload:safePaymentPayload({provider:charge.provider,status:charge.status,externalId:charge.externalId||charge.txid,preferenceId:charge.preferenceId})}});
