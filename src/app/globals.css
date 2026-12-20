@@ -434,3 +434,29 @@ select option:disabled{color:#8b968f}
    sem fundo/borda no hover e foco sutil na barra inteira. */
 .shop-search select{min-height:0;padding-right:18px;background-image:none}
 .shop-search select:hover,.shop-search select:focus,.shop-search select:active,.shop-search select:focus-visible{background-color:transparent;border:0;box-shadow:none;outline:none}
+
+/* Douglas 2026-12-20: balão chat, menu push, header scroll, busca Nuuvem adaptada */
+:root{--shop-drawer-w:min(340px,88vw);--header-top:linear-gradient(180deg,rgba(0,24,14,.85),rgba(8,10,9,0));--header-scrolled:rgba(8,10,9,.6);--support-float-bg:#06ed9d}
+.shop-header{background:var(--header-top);border-bottom:1px solid transparent;transition:background .3s ease-out,backdrop-filter .3s ease-out,-webkit-backdrop-filter .3s ease-out}
+.shop-header.is-scrolled{background:var(--header-scrolled);-webkit-backdrop-filter:blur(20px);backdrop-filter:blur(20px);border-bottom-color:#06ed9d44}
+body main,body footer{transition:transform .3s ease-out}
+body.shop-menu-open main,body.shop-menu-open footer{transform:translateX(var(--shop-drawer-w))}
+.shop-drawer{width:var(--shop-drawer-w);animation:shop-drawer-in .3s ease-out}
+@keyframes shop-drawer-in{from{transform:translateX(-100%)}to{transform:none}}
+.shop-drawer-backdrop{background:rgba(0,0,0,.35)}
+.shop-drawer-head{padding-left:calc(clamp(16px,4vw,56px) + 42px)}
+.shop-search{position:relative;padding:4px 6px 4px 8px;gap:6px}
+.shop-search-cat-btn{display:inline-flex;align-items:center;gap:6px;border:0;background:transparent;color:#17202b;font:inherit;font-weight:600;cursor:pointer;padding:9px 8px 9px 12px;border-radius:999px;white-space:nowrap}
+.shop-search-cat-btn:hover,.shop-search-cat-btn:focus-visible{background:#eef1f5;outline:none;box-shadow:none}
+.shop-search-chevron{position:static;color:#5b6572;font-size:14px}
+.shop-search-cat-list{position:absolute;left:0;top:calc(100% + 10px);z-index:1002;display:flex;flex-direction:column;min-width:190px;background:#fff;color:#17202b;border-radius:16px;padding:8px;box-shadow:0 22px 55px rgba(0,0,0,.35)}
+.shop-search-cat-list button{border:0;background:transparent;color:inherit;font:inherit;text-align:left;padding:11px 14px;border-radius:10px;cursor:pointer}
+.shop-search-cat-list button:hover,.shop-search-cat-list button:focus-visible{background:#eef1f5;outline:none;box-shadow:none}
+.shop-search-cat-list button.selected{font-weight:800}
+.support-float{position:fixed;right:18px;bottom:18px;z-index:900;width:52px;height:52px;border-radius:50%;border:0;background:var(--support-float-bg);color:#04120b;display:grid;place-items:center;cursor:pointer;box-shadow:0 12px 30px rgba(0,0,0,.4)}
+.support-float:hover{filter:brightness(1.05)}
+.support-float-badge{position:absolute;top:-4px;right:-4px;min-width:20px;height:20px;padding:0 5px;border-radius:999px;background:#dc2626;color:#fff;font-size:11px;font-weight:800;display:grid;place-items:center;border:2px solid #fff}
+@media(max-width:767px){.shop-drawer-head{padding-left:42px}.support-float{right:14px;bottom:14px;width:48px;height:48px}}
+.shop-search .shop-search-cat-btn{background:transparent;color:#17202b;font-weight:600;padding:9px 8px 9px 12px}
+.shop-search .shop-search-cat-list button{background:transparent;color:#17202b;font-weight:400;padding:11px 14px;border-radius:10px}
+.shop-search .shop-search-cat-list button.selected{font-weight:800}
