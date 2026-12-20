@@ -16,6 +16,11 @@ export function AuthDialog(){
  const panelRef=useRef<HTMLSpanElement>(null);
  useEffect(()=>{fetch('/api/auth/me').then(r=>r.ok?r.json():null).then(setUser).catch(()=>{})},[]);
  useEffect(()=>{
+  const openAuth=()=>{setStep('email');setMsg('');ref.current?.showModal()};
+  window.addEventListener('giga-open-auth',openAuth);
+  return()=>window.removeEventListener('giga-open-auth',openAuth);
+ },[]);
+ useEffect(()=>{
   if(!panelOpen)return;
   const onKey=(e:KeyboardEvent)=>{if(e.key==='Escape')setPanelOpen(false)};
   const onClick=(e:MouseEvent)=>{
@@ -25,6 +30,12 @@ export function AuthDialog(){
   document.addEventListener('mousedown',onClick);
   return()=>{document.removeEventListener('keydown',onKey);document.removeEventListener('mousedown',onClick)};
  },[panelOpen]);
+ function afterAuth(){
+  clear();
+  let pending=false;
+  try{pending=Boolean(sessionStorage.getItem('giga-support-pending'))}catch{}
+  window.location.href=pending?'/duvidas':window.location.pathname+window.location.search;
+ }
  async function logout(){await fetch('/api/auth/logout',{method:'POST'});window.location.reload()}
  function open(){setStep('email');setMsg('');ref.current?.showModal()}
  async function post(url:string,body:unknown){
@@ -49,13 +60,13 @@ export function AuthDialog(){
     if(!v.success){setMsg('Senha mínima de 10 caracteres');return}
     const {ok,data}=await post('/api/auth/login',v.data);
     if(!ok){setMsg(data.message||'Erro');return}
-    clear();window.location.reload();return;
+    afterAuth();return;
    }
    const v=registerSchema.safeParse({name:String(f.get('name')||''),email,password:String(f.get('password')||'')});
    if(!v.success){setMsg('Confira nome, e-mail e senha (mín. 10)');return}
    const {ok,data}=await post('/api/auth/register',v.data);
    if(!ok){setMsg(data.message||'Erro');return}
-   clear();window.location.reload();
+   afterAuth();
   }finally{setBusy(false)}
  }
  return <>
@@ -75,6 +86,7 @@ export function AuthDialog(){
      <Link href="/pedidos" onClick={()=>setPanelOpen(false)}><span aria-hidden="true">▤</span> Meus pedidos</Link>
      <Link href="/perfil" onClick={()=>setPanelOpen(false)}><span aria-hidden="true">◉</span> Meu perfil</Link>
      <Link href="/carrinho" onClick={()=>setPanelOpen(false)}><span aria-hidden="true">🛒</span> Meu carrinho</Link>
+     <Link href="/duvidas" onClick={()=>setPanelOpen(false)}><span aria-hidden="true">? </span> Perguntas frequentes</Link>
      <a href="https://wa.me/5595981076408" target="_blank" rel="noreferrer" onClick={()=>setPanelOpen(false)}><span aria-hidden="true">💬</span> WhatsApp da loja</a>
     </nav>
     <button type="button" className="user-panel-logout" onClick={logout}>Sair</button>

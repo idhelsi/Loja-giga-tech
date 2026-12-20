@@ -42,10 +42,13 @@ export function Header(){
   <Link className="logo shop-logo" href="/" aria-label="Giga Tech — início"><img className="logo-img" src="https://raw.githubusercontent.com/idhelsi/Loja-giga-tech/main/assets/image/logo.png" alt="Giga Tech"/></Link>
   <form className="shop-search" method="get" action="/" role="search">
    <label className="sr-only" htmlFor="shop-search-category">Categoria da busca</label>
-   <select id="shop-search-category" name="cat" defaultValue="todos" aria-label="Categoria da busca">
-    <option value="todos">Tudo</option>
-    {Object.entries(categoryLabels).map(([k,v])=><option key={k} value={k}>{v}</option>)}
-   </select>
+   <span className="shop-search-select-wrap">
+    <select id="shop-search-category" name="cat" defaultValue="todos" aria-label="Categoria da busca">
+     <option value="todos">Tudo</option>
+     {Object.entries(categoryLabels).map(([k,v])=><option key={k} value={k}>{v}</option>)}
+    </select>
+    <span className="shop-search-chevron" aria-hidden="true">⌄</span>
+   </span>
    <span className="shop-search-divider" aria-hidden="true"/>
    <span className="shop-search-icon" aria-hidden="true">⌕</span>
    <label className="sr-only" htmlFor="shop-search-input">Buscar produto ou palavra-chave</label>
@@ -117,6 +120,7 @@ export function Header(){
      <Link href="/pedidos" onClick={closeAll}><span aria-hidden="true">▤</span> Meus pedidos</Link>
      <Link href="/perfil" onClick={closeAll}><span aria-hidden="true">◉</span> Perfil / Entrar</Link>
      <Link href="/carrinho" onClick={closeAll}><span aria-hidden="true">🛒</span> Meu carrinho</Link>
+     <Link href="/duvidas" onClick={closeAll}><span aria-hidden="true">? </span> Perguntas frequentes</Link>
      <a href="https://wa.me/5595981076408" target="_blank" rel="noreferrer" onClick={closeAll}><span aria-hidden="true">💬</span> WhatsApp da loja</a>
     </nav>
    </aside>
