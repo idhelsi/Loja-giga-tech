@@ -21,11 +21,8 @@ export default async function Home({searchParams}:{searchParams:Promise<Record<s
  const all=await listProducts();const marked=all.filter(p=>p.featured);const featured=marked.length?marked:all.slice(0,5);
  return <><FeaturedCarousel products={featured}/>
  <section className="section" id="catalogo"><h2>Catálogo</h2>
-  <form method="get" action="/#catalogo" className="row">
-   <input name="q" placeholder="Buscar produto..." defaultValue={q} style={{maxWidth:360}}/>
-   <input type="hidden" name="cat" value={cat}/>
-   <button className="chip">Buscar</button>
-  </form>
+  {q&&<p className="catalog-search-note">Resultados para <strong>“{q}”</strong>
+   <Link href={`/?cat=${cat}#catalogo`}>Limpar busca</Link></p>}
   <div className="filters">
    <Link className={`chip ${cat==='todos'?'active':''}`} href={href('todos')}>Todos</Link>
    {Object.entries(categoryLabels).map(([k,v])=>

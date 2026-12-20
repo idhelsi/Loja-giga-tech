@@ -225,7 +225,14 @@ footer,.old-footer{font-family:var(--font-inter),Inter,Arial,sans-serif}
 .shop-logo .logo-img{height:52px;width:auto;max-width:150px;object-fit:contain;display:block}
 .shop-search{display:flex;align-items:center;gap:8px;justify-self:center;width:100%;background:#fff;color:#17202b;border-radius:999px;padding:5px 6px 5px 16px;box-shadow:0 8px 24px rgba(0,0,0,.22)}
 .shop-search select,.shop-search input{width:auto;margin:0;padding:8px 2px;border:0;background:transparent;color:#17202b;font:inherit;outline:none}
-.shop-search select{max-width:118px;font-weight:600;cursor:pointer}
+.shop-search:focus-within{box-shadow:0 0 0 2px rgba(6,237,157,.65),0 8px 24px rgba(0,0,0,.22)}
+.shop-search-select-wrap{position:relative;display:inline-flex;align-items:center;flex:none;background:transparent;border:0;box-shadow:none}
+.shop-search select{max-width:118px;font-weight:600;cursor:pointer;appearance:none;-webkit-appearance:none;background:transparent;border:0;border-radius:0;box-shadow:none;padding-right:18px}
+.shop-search select:hover,.shop-search select:focus,.shop-search select:active{background:transparent;border:0;box-shadow:none;outline:none}
+.shop-search-chevron{position:absolute;right:2px;pointer-events:none;color:#5b6572;font-size:15px;line-height:1}
+.catalog-search-note{display:flex;align-items:center;gap:12px;flex-wrap:wrap;margin:0 0 4px;color:#333}
+.catalog-search-note a{color:#047857;text-decoration:underline;text-underline-offset:3px;font-size:14px}
+.shop-header .shop-search select:focus-visible,.shop-header .shop-search input:focus-visible{outline:none;box-shadow:none;background:transparent;border:0}
 .shop-search input{flex:1;min-width:0}
 .shop-search input::placeholder{color:#77808c;font-style:italic}
 .shop-search-divider{width:1px;height:26px;background:#d5dae1;flex:none}
@@ -337,3 +344,79 @@ footer,.old-footer{font-family:var(--font-inter),Inter,Arial,sans-serif}
 .user-panel-logout{width:100%;margin-top:14px;padding:12px;border-radius:11px;border:1px solid var(--shop-line);background:transparent;color:inherit;font:inherit;font-weight:750;cursor:pointer}
 .user-panel-logout:hover{background:var(--shop-hover)}
 @media(max-width:767px){.shop-actions .chip{display:inline-flex;padding:9px 13px}.user-panel{position:fixed;left:12px;right:12px;top:132px;width:auto}}
+
+
+/* Perguntas frequentes + conversa discreta salva na conta (paridade com
+   o wow-ed, identidade Giga Tech preto/verde). Sem botão flutuante
+   chamativo: o chat só aparece como link pequeno depois das respostas
+   prontas cadastradas no admin. WhatsApp segue no rodapé/checkout. */
+.faq-panel{max-width:920px}
+.faq-panel h1{font-family:var(--font-montserrat),Montserrat,Arial,sans-serif}
+.faq-intro{opacity:.86;line-height:1.6}
+.faq-tools{margin:22px 0 8px}
+.faq-tools input{margin:0}
+.faq-list{display:grid;gap:12px;margin-top:16px}
+.faq-item{border:1px solid #06ed9d55;border-radius:16px;background:rgba(255,255,255,.04);overflow:hidden}
+.faq-item h2{margin:0;font-family:var(--font-inter),Inter,Arial,sans-serif}
+.faq-question{width:100%;display:flex;justify-content:space-between;align-items:center;gap:16px;text-align:left;background:transparent;border:0;color:inherit;font:inherit;font-weight:750;padding:18px 20px;cursor:pointer}
+.faq-question:hover{background:rgba(6,237,157,.07)}
+.faq-answer{padding:0 20px 18px;line-height:1.65;color:#e6f4ec}
+.faq-answer p{margin:0 0 12px;white-space:pre-wrap}
+.support-discreet{background:none;border:0;color:inherit;opacity:.58;cursor:pointer;font:inherit;font-size:13px;padding:2px 0;text-decoration:underline;text-underline-offset:3px}
+.support-discreet:hover,.support-discreet:focus-visible{opacity:.95}
+.faq-still{margin-top:26px;text-align:center;opacity:.82;font-size:14px}
+.support-messages{display:flex;flex-direction:column;gap:10px;max-height:46vh;overflow:auto;padding:6px 2px}
+.support-bubble{max-width:86%;border-radius:14px;padding:9px 13px;border:1px solid #06ed9d55}
+.support-bubble p{margin:3px 0 0;white-space:pre-wrap;word-break:break-word}
+.support-bubble small{opacity:.75}
+.support-bubble.visitor{align-self:flex-end;background:#064e3b}
+.support-bubble.admin{align-self:flex-start;background:#101512}
+.support-waiting{color:#c9d1cc}
+.support-send{display:flex;gap:8px;align-items:flex-start;margin-top:10px}
+.support-send input{margin:0}
+.support-drawer-backdrop{position:fixed;inset:0;background:rgba(0,0,0,.68);z-index:1000}
+.support-drawer{position:fixed;right:0;top:0;height:100dvh;width:min(440px,100vw);overflow-y:auto;background:#080a09;color:#fff;border-left:1px solid #06ed9d88;padding:22px;z-index:1001;box-shadow:-18px 0 50px #000c;animation:admin-drawer-in .22s ease-out}
+.support-drawer-head{display:flex;justify-content:space-between;align-items:flex-start;gap:14px;margin-bottom:16px}
+.support-drawer-head h2{margin:0;color:#06ed9d;font-family:var(--font-montserrat),Montserrat,Arial,sans-serif}
+.support-drawer-head p{margin:5px 0 0;opacity:.75;font-size:14px}
+.support-origin{border:1px solid #06ed9d44;background:rgba(255,255,255,.06);border-radius:12px;padding:12px 14px;line-height:1.5}
+.support-origin small{opacity:.75}
+.support-login{display:grid;gap:14px;line-height:1.6}
+.support-list{display:grid;gap:10px}
+.support-list-item{display:flex;justify-content:space-between;align-items:center;gap:14px;width:100%;text-align:left;background:rgba(255,255,255,.06);border:1px solid #06ed9d44;border-radius:14px;color:inherit;font:inherit;padding:14px 16px;cursor:pointer}
+.support-list-item small{display:block;opacity:.72;margin-top:4px}
+.support-new{justify-self:start;margin-top:6px}
+.support-compose{display:grid;gap:6px}
+.support-back{background:none;border:0;color:inherit;opacity:.78;cursor:pointer;font:inherit;padding:4px 0;text-decoration:underline;text-underline-offset:3px}
+.support-drawer .support-messages{max-height:52dvh}
+.support-drawer :focus-visible,.faq-panel :focus-visible{outline:3px solid #06ed9d;outline-offset:2px}
+@media(max-width:767px){
+ .faq-panel{margin:20px 12px;padding:22px 16px}
+ .faq-question{padding:16px}
+ .faq-answer{padding:0 16px 16px}
+ .support-drawer{width:100vw;padding:18px 16px}
+}
+
+/* Carrinho/checkout respirando no desktop xl (monitor do Douglas):
+   container mais largo, itens com espaço e pagamento sem esmagar.
+   Frete/resumo e mobile preservados. */
+.checkout-item .cart-qty input{width:88px;margin:0;padding:9px 10px;text-align:center;font-variant-numeric:tabular-nums}
+@media(min-width:1280px){
+ .checkout-shell{max-width:1480px;padding:40px 48px 64px}
+ .checkout-grid{grid-template-columns:minmax(0,1.9fr) minmax(360px,.85fr);gap:36px}
+ .checkout-card{padding:28px}
+ .checkout-item{grid-template-columns:128px minmax(0,1fr) auto;gap:22px;padding:22px 0}
+ .checkout-item-thumb{width:128px;height:96px}
+ .checkout-item-info{gap:9px;font-size:17px}
+ .checkout-item-side strong{font-size:21px}
+ .panel.cart-panel{max-width:1180px;padding:36px 40px}
+ .cart-line{gap:22px;padding:20px 0}
+ .cart-thumb{flex-basis:104px;width:104px;height:104px}
+ .cart-item-name{font-size:18px}
+ .cart-panel .cart-qty input{width:92px}
+ .cart-subtotal{font-size:20px}
+}
+@media(min-width:1536px){
+ .checkout-shell{max-width:1560px}
+ .panel.cart-panel{max-width:1280px}
+}
