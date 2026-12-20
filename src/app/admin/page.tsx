@@ -5,7 +5,7 @@ type Form={name:string;slug:string;description:string;categorySlug:string;catego
 type Review={id:string;name:string;rating:number;comment:string;approved:boolean;createdAt:string;productName:string};
 type SupportThread={id:string;name:string;contact:string;message:string;status:string;createdAt:string;replies:{id:string;author:string;body:string;createdAt:string}[]};
 type OrderItem={quantity?:number;productName?:string};
-type Order={id?:string;code?:string;status?:string;totalCents?:number;customerName?:string;customerEmail?:string;characterName?:string;createdAt?:string;customer?:{name?:string;email?:string}|null;items?:OrderItem[]};
+type Order={id?:string;code?:string;status?:string;totalCents?:number;customerName?:string;customerEmail?:string;phone?:string;deliveryMethod?:string;createdAt?:string;customer?:{name?:string;email?:string}|null;items?:OrderItem[]};
 type Tab='produtos'|'pedidos'|'avaliacoes'|'duvidas';
 const PAGE_SIZE=10;
 const TOKEN_KEY='giga-admin-token';
@@ -159,7 +159,7 @@ export default function Page(){
      <tbody>
       {orderView.items.map((o,i)=><tr key={o.id||o.code||i}>
        <td><b>{o.code||o.id||'—'}</b></td>
-       <td>{o.customerName||o.customer?.name||o.characterName||'—'}{(o.customerEmail||o.customer?.email)&&<><br/><small>{o.customerEmail||o.customer?.email}</small></>}</td>
+       <td>{o.customerName||o.customer?.name||'—'}{(o.customerEmail||o.customer?.email)&&<><br/><small>{o.customerEmail||o.customer?.email}</small></>}{o.phone&&<><br/><small>WhatsApp: {o.phone}</small></>}{o.deliveryMethod&&<><br/><small>{o.deliveryMethod}</small></>}</td>
        <td>{(o.items||[]).map(it=>`${it.quantity||1}x ${it.productName||'item'}`).join(', ')||'—'}</td>
        <td>{typeof o.totalCents==='number'?money(o.totalCents/100):'—'}</td>
        <td><span className="status-badge">{o.status||'—'}</span></td>
