@@ -1,5 +1,6 @@
 'use client';
 import {useEffect,useState} from 'react';
+import Link from 'next/link';
 import {useStore} from '@/lib/store';
 import {money} from '@/lib/product-types';
 import {formatZip,formatWeight} from '@/lib/shipping';
@@ -39,10 +40,14 @@ function shippingLine(o:{
  return parts.join(' · ');
 }
 
+type Conversation={id:string;status:string;faqQuestion:string|null;updatedAt:string;message:string};
+
 export default function Page(){
  const {orders}=useStore();
  const [api,setApi]=useState<ApiOrder[]>([]);
- useEffect(()=>{fetch('/api/orders').then(r=>r.ok?r.json():[]).then(setApi).catch(()=>{})},[]);
+ const [conversations,setConversations]=useState<Conversation[]>([]);
+ useEffect(()=>{fetch('/api/orders').then(r=>r.ok?r.json():[]).then(setApi).catch(()=>{});
+  fetch('/api/support').then(r=>r.ok?r.json():[]).then(d=>setConversations(Array.isArray(d)?d:[])).catch(()=>{})},[]);
  return <section className="panel"><h1>Meus pedidos</h1>
   {api.length>0&&<><h2>Pedidos da conta</h2>{api.map(o=>{
    const line=contactLine(o.phone,o.deliveryMethod);
@@ -55,6 +60,13 @@ export default function Page(){
       <><br/><small>produtos {money(o.subtotalCents/100)} + frete {money(o.shippingCents/100)}</small></>}
     </span></div>})}</>}
   {!api.length&&!orders.length&&<p>Nenhum pedido ainda. Faça login para ver pedidos da conta.</p>}
+  {conversations.length>0&&<><h2>Minhas conversas com a loja</h2>
+   {conversations.map(c=><div className="line" key={c.id}>
+    <span><Link href={`/duvidas?conversa=${c.id}`}><b>{c.faqQuestion||'Conversa com a loja'}</b></Link>
+     <br/>{c.message.slice(0,120)}{c.message.length>120?'…':''}</span>
+    <span>{c.status==='OPEN'?'Aguardando resposta':'Respondida'}<br/>
+     <small>{new Date(c.updatedAt).toLocaleString('pt-BR')}</small></span>
+   </div>)}</>}
   {orders.map(o=>{
    const line=contactLine(o.phone,o.deliveryMethod);
    const ship=shippingLine(o);
