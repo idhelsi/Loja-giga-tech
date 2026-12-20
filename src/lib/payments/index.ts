@@ -2,6 +2,7 @@ import 'server-only';
 // Camada própria de pagamento: checkout/webhook falam só com esta fachada;
 // trocar provedor (MP/Inter) não vaza para rota nem para o front.
 export {createInterPix,createPixCharge,type Charge} from './inter';
+export {demoPaymentsAllowed,paymentProviderConfigured,publicPaymentAvailability,safePaymentPayload,type PaymentProvider} from './config';
 export {createMercadoPagoCheckout} from './mercadopago';
 import {createInterPix,type Charge} from './inter';
 import {createMercadoPagoCheckout} from './mercadopago';
