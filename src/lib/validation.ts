@@ -69,3 +69,15 @@ export const shippingQuoteSchema=z.object({
  items:z.array(z.object({productId:z.string().min(1).optional(),slug:z.string().optional(),qty:z.number().int().min(1).max(99)})).min(1).max(50).optional()})
  .superRefine((d,ctx)=>{if(!d.items&&!d.weightGrams)ctx.addIssue({code:'custom',path:['items'],message:'Informe os itens ou o peso para cotar o frete'})});
 export type ShippingQuoteInput=z.infer<typeof shippingQuoteSchema>;
+
+// Suporte: primeiro as perguntas frequentes cadastradas no admin; só
+// depois, com login, o cliente abre conversa salva na conta. Não há
+// cadastro de nome/contato. `website` é honeypot anti-spam.
+export const faqSchema=z.object({question:z.string().trim().min(5).max(240),answer:z.string().trim().min(5).max(4000),sortOrder:z.number().int().min(-10000).max(10000).default(0),active:z.boolean().default(true)});
+export type FaqInput=z.infer<typeof faqSchema>;
+export const faqPatchSchema=z.object({question:z.string().trim().min(5).max(240).optional(),answer:z.string().trim().min(5).max(4000).optional(),sortOrder:z.number().int().min(-10000).max(10000).optional(),active:z.boolean().optional()}).refine(v=>Object.keys(v).length>0,'Informe ao menos um campo');
+export const supportSchema=z.object({message:z.string().trim().min(2).max(2000),faqId:z.string().trim().min(1).max(80).optional(),website:z.string().max(0).optional()});
+export type SupportInput=z.infer<typeof supportSchema>;
+// Mensagem seguinte na conversa (cliente logado ou admin).
+export const supportReplySchema=z.object({message:z.string().trim().min(1).max(2000),website:z.string().max(0).optional()});
+export const supportStatusPatchSchema=z.object({status:z.enum(['OPEN','ANSWERED'])});
