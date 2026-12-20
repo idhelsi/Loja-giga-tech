@@ -420,3 +420,17 @@ footer,.old-footer{font-family:var(--font-inter),Inter,Arial,sans-serif}
  .checkout-shell{max-width:1560px}
  .panel.cart-panel{max-width:1280px}
 }
+
+/* Todos os selects sem hover de caixinha nativa (pedido do Douglas):
+   padrão global para header, admin e selects futuros. */
+select{appearance:none;-webkit-appearance:none;cursor:pointer;min-height:48px;padding-right:42px;background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='14' height='14' viewBox='0 0 24 24' fill='none' stroke='%2306ed9d' stroke-width='2.4' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E");background-repeat:no-repeat;background-position:right 14px center;background-size:14px;text-overflow:ellipsis}
+select:hover{border-color:#06ed9d99;box-shadow:none;outline:none}
+select:focus,select:active{border-color:#06ed9d;box-shadow:0 0 0 3px rgba(6,237,157,.18);outline:none}
+select:focus-visible{border-color:#06ed9d;box-shadow:0 0 0 3px rgba(6,237,157,.32);outline:none}
+select:disabled{opacity:.55;cursor:not-allowed}
+select option{color:#f4fff9;background:#0b0f0d}
+select option:disabled{color:#8b968f}
+/* Na busca do header a seta já é o chevron do wrapper: sem seta dupla,
+   sem fundo/borda no hover e foco sutil na barra inteira. */
+.shop-search select{min-height:0;padding-right:18px;background-image:none}
+.shop-search select:hover,.shop-search select:focus,.shop-search select:active,.shop-search select:focus-visible{background-color:transparent;border:0;box-shadow:none;outline:none}
