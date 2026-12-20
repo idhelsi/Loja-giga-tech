@@ -1,6 +1,7 @@
 import {NextResponse} from 'next/server';
 import crypto from 'node:crypto';
 import {prisma, hasDatabase} from '@/lib/db';
+import {safePaymentPayload} from '@/lib/payments';
 import {cancelPendingOrder, confirmPaidOrder} from '@/lib/orders';
 
 function valid(req: Request, dataId: string) {
@@ -19,7 +20,7 @@ async function handle(req: Request) {
   const url = new URL(req.url);
   const body = await req.json().catch(() => ({}));
   if (process.env.NODE_ENV === 'production' && !process.env.MERCADO_PAGO_WEBHOOK_SECRET)
-    return NextResponse.json({ok: false, message: 'MERCADO_PAGO_WEBHOOK_SECRET não configurado'}, {status: 503});
+    return NextResponse.json({ok: false}, {status: 503});
   const dataId = String(body?.data?.id || url.searchParams.get('data.id') || url.searchParams.get('id') || '');
   if (!/^[A-Za-z0-9_-]{1,64}$/.test(dataId)) return NextResponse.json({ok: false}, {status: 400});
   if (!valid(req, dataId)) return NextResponse.json({ok: false}, {status: 401});
@@ -42,7 +43,7 @@ async function handle(req: Request) {
           externalId: String(pay.id),
           status: approved ? 'APPROVED' : refunded ? 'REFUNDED' : dead ? 'REJECTED' : 'PENDING',
           method: String(pay.payment_method_id || 'checkout_pro'),
-          rawPayload: pay,
+          rawPayload: safePaymentPayload({provider: 'mercado_pago', status: String(pay.status || ''), externalId: String(pay.id || ''), paymentMethod: String(pay.payment_method_id || ''), amountCents: paidCents, currency: String(pay.currency_id || '')}),
         } as const;
         const updated = await prisma.payment.updateMany({
           where: {orderId: order.id, provider: 'MERCADO_PAGO'},
