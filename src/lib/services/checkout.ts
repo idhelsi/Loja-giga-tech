@@ -12,7 +12,7 @@ export class CheckoutError extends Error{constructor(message:string,public statu
 // Service de checkout: rota só valida e chama. Preço/estoque conferidos no
 // servidor, baixa em transação, snapshot de item/endereço congelado no pedido.
 export async function checkout(d:CheckoutInput,user:{id:string;email:string}|null){
- const code='WE'+crypto.randomBytes(9).toString('hex').toUpperCase();
+ const code='GT'+crypto.randomBytes(9).toString('hex').toUpperCase();
  if(!hasDatabase())throw new CheckoutError('Banco de dados indisponível',503);
  await expireStalePendingOrders().catch(()=>{});
  const order=await prisma.$transaction(async (tx:Prisma.TransactionClient)=>{
@@ -34,7 +34,10 @@ export async function checkout(d:CheckoutInput,user:{id:string;email:string}|nul
    customerName:d.name,customerEmail:d.email.toLowerCase(),
    shipRecipient:a?.recipient,shipZip:a?.zip,shipStreet:a?.street,shipNumber:a?.number,
    shipComplement:a?.complement,shipDistrict:a?.district,shipCity:a?.city,shipState:a?.state,
-   characterName:d.character,serverName:d.server,faction:d.faction,notes:d.notes,
+   // Colunas legadas reaproveitadas sem migration: characterName guarda o
+   // telefone/WhatsApp e serverName a forma de entrega; as APIs expõem
+   // como phone/deliveryMethod e faction fica vazia (nada de jogo na Giga).
+   characterName:d.phone,serverName:d.deliveryMethod,faction:'',notes:d.notes,
    items:{create:lines}},include:{items:true}});
  });
  if(user&&d.address&&d.saveAddress)await createAddress(user.id,d.address).catch(()=>{});
