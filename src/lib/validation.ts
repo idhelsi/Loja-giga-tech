@@ -23,10 +23,19 @@ export const featuredPatchSchema=z.object({featured:z.boolean()});
 // (src/lib/shipping.ts) com o peso real dos produtos. Retirada não exige
 // CEP/endereço; entrega exige endereço completo.
 export const shippingOptionSchema=z.enum(['pickup','standard','express']);
-export const checkoutSchema=z.object({provider:z.enum(['mercado_pago','inter']),name:z.string().trim().min(2).max(100),email:z.string().trim().email(),phone:z.string().trim().min(8).max(30).regex(/^[+\d][\d\s()+-]*$/,'Telefone inválido'),shippingOption:shippingOptionSchema.default('standard'),notes:z.string().max(1000).optional(),
+// Desconto Pix (aba "Pagamento" do admin): % inteiro de 0 a 50
+// (= PIX_DISCOUNT_MAX em pix-discount.ts; sem import p/ os testes Node); 0 desliga.
+export const storeConfigSchema=z.object({pixDiscountPercent:z.number().int().min(0).max(50)});
+export type StoreConfigInput=z.infer<typeof storeConfigSchema>;
+// paymentMethod: Pix tem o desconto configurado; cartão paga o preço cheio.
+// Inter é só Pix — cartão com provider inter é recusado aqui e no servidor.
+export const checkoutSchema=z.object({provider:z.enum(['mercado_pago','inter']),paymentMethod:z.enum(['pix','card']).default('pix'),name:z.string().trim().min(2).max(100),email:z.string().trim().email(),phone:z.string().trim().min(8).max(30).regex(/^[+\d][\d\s()+-]*$/,'Telefone inválido'),shippingOption:shippingOptionSchema.default('standard'),notes:z.string().max(1000).optional(),
  address:addressSchema.optional(),saveAddress:z.boolean().optional(),
  items:z.array(z.object({productId:z.string().min(1),slug:z.string().optional(),qty:z.number().int().min(1).max(99)})).min(1).max(50)})
- .superRefine((d,ctx)=>{if(d.shippingOption!=='pickup'&&!d.address)ctx.addIssue({code:'custom',path:['address'],message:'Preencha o endereço de entrega (com CEP) ou escolha retirada na loja'})});
+ .superRefine((d,ctx)=>{
+  if(d.shippingOption!=='pickup'&&!d.address)ctx.addIssue({code:'custom',path:['address'],message:'Preencha o endereço de entrega (com CEP) ou escolha retirada na loja'});
+  if(d.provider==='inter'&&d.paymentMethod!=='pix')ctx.addIssue({code:'custom',path:['paymentMethod'],message:'Inter é só Pix: escolha Pix ou pague com cartão pelo Mercado Pago'});
+ });
 export type CheckoutInput=z.infer<typeof checkoutSchema>;
 export const cartSchema=z.object({items:z.array(z.object({productId:z.string().min(1),slug:z.string().optional(),qty:z.number().int().min(0).max(99)})).max(50)});
 export const catalogQuerySchema=z.object({cat:z.enum(['todos','relogios','smartwatches','audio','beleza','automotivo']).catch('todos'),q:z.string().trim().max(80).catch('')});
