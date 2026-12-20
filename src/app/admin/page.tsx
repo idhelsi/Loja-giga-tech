@@ -1,17 +1,31 @@
 'use client';
 import {useEffect,useMemo,useRef,useState} from 'react';
 import {money,type Product} from '@/lib/product-types';
-type Form={name:string;slug:string;description:string;categorySlug:string;categoryName:string;price:string;oldPrice:string;stock:string;imageUrl:string;icon:string;badge:string;delivery:string;status:string;featured:boolean};
+import {SHIPPING_ZONE_IDS,type ShippingConfigData,type ShippingZoneId} from '@/lib/shipping';
+type Form={name:string;slug:string;description:string;categorySlug:string;categoryName:string;price:string;oldPrice:string;stock:string;weightGrams:string;widthCm:string;heightCm:string;depthCm:string;imageUrl:string;icon:string;badge:string;delivery:string;status:string;featured:boolean};
 type Review={id:string;name:string;rating:number;comment:string;approved:boolean;createdAt:string;productName:string};
 type SupportThread={id:string;name:string;contact:string;message:string;status:string;createdAt:string;replies:{id:string;author:string;body:string;createdAt:string}[]};
 type OrderItem={quantity?:number;productName?:string};
-type Order={id?:string;code?:string;status?:string;totalCents?:number;customerName?:string;customerEmail?:string;phone?:string;deliveryMethod?:string;createdAt?:string;customer?:{name?:string;email?:string}|null;items?:OrderItem[]};
-type Tab='produtos'|'pedidos'|'avaliacoes'|'duvidas';
+type Order={id?:string;code?:string;status?:string;subtotalCents?:number;shippingCents?:number;shippingMethod?:string;shippingZone?:string;shippingEta?:string;shippingWeightGrams?:number;shipZip?:string;shipCity?:string;shipState?:string;totalCents?:number;customerName?:string;customerEmail?:string;phone?:string;deliveryMethod?:string;createdAt?:string;customer?:{name?:string;email?:string}|null;items?:OrderItem[]};
+type Tab='produtos'|'pedidos'|'avaliacoes'|'entrega'|'duvidas';
+type ZoneForm={label:string;base:string;extra:string;stdMin:string;stdMax:string;expMin:string;expMax:string;active:boolean};
+type ShipForm={pickupEnabled:boolean;freeAbove:string;expressPercent:string;zones:Record<ShippingZoneId,ZoneForm>};
+const centsToReais=(c:number)=>(c/100).toFixed(2).replace('.',',');
+const reaisToCents=(v:string)=>Math.round((Number(v.replace(/\./g,'').replace(',','.'))||0)*100);
+const shipFormFrom=(cfg:ShippingConfigData):ShipForm=>({
+ pickupEnabled:cfg.pickupEnabled,
+ freeAbove:cfg.freeShippingAboveCents?centsToReais(cfg.freeShippingAboveCents):'',
+ expressPercent:String(cfg.expressPercent),
+ zones:Object.fromEntries(SHIPPING_ZONE_IDS.map(id=>{const z=cfg.zones[id];return[id,{
+  label:z.label,base:centsToReais(z.baseCents),extra:centsToReais(z.extraKgCents),
+  stdMin:String(z.standardDays[0]),stdMax:String(z.standardDays[1]),
+  expMin:String(z.expressDays[0]),expMax:String(z.expressDays[1]),active:z.active}]})) as Record<ShippingZoneId,ZoneForm>,
+});
 const PAGE_SIZE=10;
 const TOKEN_KEY='giga-admin-token';
 const HAS_SUPPORT=false;
 const cats: [string,string][]=[['relogios','Relógios'],['smartwatches','Smartwatches'],['audio','Áudio'],['beleza','Beleza'],['automotivo','Automotivo']];
-const empty:Form={name:'',slug:'',description:'',categorySlug:'relogios',categoryName:'Relógios',price:'',oldPrice:'',stock:'1',imageUrl:'',icon:'◆',badge:'',delivery:'Entrega combinada',status:'DRAFT',featured:false};
+const empty:Form={name:'',slug:'',description:'',categorySlug:'relogios',categoryName:'Relógios',price:'',oldPrice:'',stock:'1',weightGrams:'500',widthCm:'',heightCm:'',depthCm:'',imageUrl:'',icon:'◆',badge:'',delivery:'Entrega combinada',status:'DRAFT',featured:false};
 const slugify=(s:string)=>s.normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase().replace(/[^a-z0-9]+/g,'-').replace(/^-|-$/g,'');
 const statusLabel=(s?:string)=>s==='ACTIVE'?'Publicado':s==='DRAFT'?'Rascunho':'Arquivado';
 const statusClass=(s?:string)=>s==='ACTIVE'?'is-active':s==='DRAFT'?'is-draft':'is-archived';
@@ -38,6 +52,7 @@ export default function Page(){
  const [tab,setTab]=useState<Tab>('produtos');
  const [products,setProducts]=useState<Product[]>([]);const [orders,setOrders]=useState<Order[]>([]);const [reviews,setReviews]=useState<Review[]>([]);
  const [support,setSupport]=useState<SupportThread[]>([]);const [replyDraft,setReplyDraft]=useState<Record<string,string>>({});
+ const [shipForm,setShipForm]=useState<ShipForm|null>(null);const [shipMsg,setShipMsg]=useState('');const [shipSaving,setShipSaving]=useState(false);
  const [form,setForm]=useState<Form>(empty);const [editing,setEditing]=useState('');const [drawerOpen,setDrawerOpen]=useState(false);
  const [msg,setMsg]=useState('');const [formMsg,setFormMsg]=useState('');
  const [search,setSearch]=useState('');const [catFilter,setCatFilter]=useState('');const [statusFilter,setStatusFilter]=useState('');
@@ -52,14 +67,16 @@ export default function Page(){
    const d=await r.json().catch(()=>({}));
    if(!r.ok){setActive(false);setMsg(d.message||'Chave inválida. Confira e tente de novo.');return}
    setProducts(Array.isArray(d)?d:[]);setActive(true);sessionStorage.setItem(TOKEN_KEY,tok);
-   const [o,rv,s]=await Promise.all([
+   const [o,rv,s,sh]=await Promise.all([
     fetch('/api/admin/orders',{headers:headers(tok)}),
     fetch('/api/admin/reviews',{headers:headers(tok)}),
     HAS_SUPPORT?fetch('/api/admin/support',{headers:headers(tok)}):Promise.resolve(null),
+    fetch('/api/admin/shipping',{headers:headers(tok)}),
    ]);
    if(o.ok)setOrders(await o.json());
    if(rv.ok)setReviews(await rv.json());
    if(s&&s.ok)setSupport(await s.json());
+   if(sh.ok)setShipForm(shipFormFrom(await sh.json()));
   }catch{setActive(false);setMsg('Não consegui validar a chave agora. Tente de novo.')}
   finally{setChecking(false)}
  }
@@ -75,13 +92,32 @@ export default function Page(){
 
  const set=(k:keyof Form,v:string)=>setForm(f=>({...f,[k]:v}));
  function openNew(){setEditing('');setForm(empty);setFormMsg('');setDrawerOpen(true)}
- function openEdit(p:Product){setEditing(p.id);setFormMsg('');setForm({name:p.name,slug:p.slug,description:p.description,categorySlug:p.category,categoryName:p.categoryName||p.category,price:String(p.price),oldPrice:p.oldPrice?String(p.oldPrice):'',stock:String(p.stock),imageUrl:p.imageUrl||'',icon:p.icon,badge:p.badge||'',delivery:p.delivery,status:p.status||'ACTIVE',featured:!!p.featured});setDrawerOpen(true)}
+ function openEdit(p:Product){setEditing(p.id);setFormMsg('');setForm({name:p.name,slug:p.slug,description:p.description,categorySlug:p.category,categoryName:p.categoryName||p.category,price:String(p.price),oldPrice:p.oldPrice?String(p.oldPrice):'',stock:String(p.stock),weightGrams:String(p.weightGrams??500),widthCm:p.widthCm?String(p.widthCm):'',heightCm:p.heightCm?String(p.heightCm):'',depthCm:p.depthCm?String(p.depthCm):'',imageUrl:p.imageUrl||'',icon:p.icon,badge:p.badge||'',delivery:p.delivery,status:p.status||'ACTIVE',featured:!!p.featured});setDrawerOpen(true)}
  function closeDrawer(){setDrawerOpen(false);setEditing('');setForm(empty);setFormMsg('')}
- function logout(){sessionStorage.removeItem(TOKEN_KEY);setToken('');setActive(false);setProducts([]);setOrders([]);setReviews([]);setSupport([]);closeDrawer();setMsg('Admin desativado nesta aba.')}
+ function logout(){sessionStorage.removeItem(TOKEN_KEY);setToken('');setActive(false);setProducts([]);setOrders([]);setReviews([]);setSupport([]);setShipForm(null);closeDrawer();setMsg('Admin desativado nesta aba.')}
+ const setZone=(id:ShippingZoneId,k:keyof ZoneForm,v:string|boolean)=>setShipForm(f=>f?{...f,zones:{...f.zones,[id]:{...f.zones[id],[k]:v}}}:f);
+ async function saveShipping(e:React.FormEvent){e.preventDefault();if(!shipForm||shipSaving)return;setShipSaving(true);setShipMsg('');
+  const body:ShippingConfigData={
+   pickupEnabled:shipForm.pickupEnabled,
+   freeShippingAboveCents:shipForm.freeAbove.trim()?reaisToCents(shipForm.freeAbove):0,
+   expressPercent:Number(shipForm.expressPercent)||0,
+   zones:Object.fromEntries(SHIPPING_ZONE_IDS.map(id=>{const z=shipForm.zones[id];return[id,{
+    label:z.label,baseCents:reaisToCents(z.base),extraKgCents:reaisToCents(z.extra),
+    standardDays:[Number(z.stdMin)||0,Number(z.stdMax)||0] as [number,number],
+    expressDays:[Number(z.expMin)||0,Number(z.expMax)||0] as [number,number],
+    active:z.active}]})) as ShippingConfigData['zones'],
+  };
+  try{
+   const r=await fetch('/api/admin/shipping',{method:'PUT',headers:headers(),body:JSON.stringify(body)});
+   const d=await r.json().catch(()=>({}));
+   if(r.ok){setShipForm(shipFormFrom(d));setShipMsg('✅ Tabela de entrega salva. Já vale para as próximas cotações e pedidos.')}
+   else setShipMsg(d.message||'Erro ao salvar. Confira os valores e prazos.');
+  }catch{setShipMsg('Erro de conexão ao salvar a tabela de entrega.')}
+  finally{setShipSaving(false)}}
  async function onImage(file?:File){if(!file)return;if(!file.type.startsWith('image/')){setFormMsg('Escolha um arquivo de imagem.');return}
   const bmp=await createImageBitmap(file);const scale=Math.min(1,900/bmp.width);const c=document.createElement('canvas');c.width=Math.round(bmp.width*scale);c.height=Math.round(bmp.height*scale);c.getContext('2d')!.drawImage(bmp,0,0,c.width,c.height);set('imageUrl',c.toDataURL('image/jpeg',0.82));setFormMsg('Imagem pronta. Salve o produto para gravar.')}
  async function submit(e:React.FormEvent){e.preventDefault();
-  const body={...form,slug:form.slug||slugify(form.name),price:Number(form.price.replace(',','.')),oldPrice:form.oldPrice?Number(form.oldPrice.replace(',','.')):null,stock:Number(form.stock),imageUrl:form.imageUrl||null,badge:form.badge||null};
+  const body={...form,slug:form.slug||slugify(form.name),price:Number(form.price.replace(',','.')),oldPrice:form.oldPrice?Number(form.oldPrice.replace(',','.')):null,stock:Number(form.stock),weightGrams:Number(form.weightGrams)||500,widthCm:form.widthCm?Number(form.widthCm):null,heightCm:form.heightCm?Number(form.heightCm):null,depthCm:form.depthCm?Number(form.depthCm):null,imageUrl:form.imageUrl||null,badge:form.badge||null};
   const r=await fetch(editing?`/api/products/${editing}`:'/api/products',{method:editing?'PATCH':'POST',headers:headers(),body:JSON.stringify(body)});
   const d=await r.json().catch(()=>({}));
   if(r.ok){setMsg('✅ Produto salvo no banco.');closeDrawer();load()}
@@ -124,6 +160,7 @@ export default function Page(){
     <button type="button" className={`chip${tab==='produtos'?' active':''}`} aria-pressed={tab==='produtos'} onClick={()=>setTab('produtos')}>Produtos cadastrados ({products.length})</button>
     <button type="button" className={`chip${tab==='pedidos'?' active':''}`} aria-pressed={tab==='pedidos'} onClick={()=>setTab('pedidos')}>Pedidos ({orders.length})</button>
     <button type="button" className={`chip${tab==='avaliacoes'?' active':''}`} aria-pressed={tab==='avaliacoes'} onClick={()=>setTab('avaliacoes')}>Avaliações ({reviews.length})</button>
+    <button type="button" className={`chip${tab==='entrega'?' active':''}`} aria-pressed={tab==='entrega'} onClick={()=>setTab('entrega')}>🚚 Entrega</button>
     {HAS_SUPPORT&&<button type="button" className={`chip${tab==='duvidas'?' active':''}`} aria-pressed={tab==='duvidas'} onClick={()=>setTab('duvidas')}>Dúvidas ({openSupport} abertas)</button>}
    </nav>
 
@@ -159,9 +196,9 @@ export default function Page(){
      <tbody>
       {orderView.items.map((o,i)=><tr key={o.id||o.code||i}>
        <td><b>{o.code||o.id||'—'}</b></td>
-       <td>{o.customerName||o.customer?.name||'—'}{(o.customerEmail||o.customer?.email)&&<><br/><small>{o.customerEmail||o.customer?.email}</small></>}{o.phone&&<><br/><small>WhatsApp: {o.phone}</small></>}{o.deliveryMethod&&<><br/><small>{o.deliveryMethod}</small></>}</td>
+       <td>{o.customerName||o.customer?.name||'—'}{(o.customerEmail||o.customer?.email)&&<><br/><small>{o.customerEmail||o.customer?.email}</small></>}{o.phone&&<><br/><small>WhatsApp: {o.phone}</small></>}{o.deliveryMethod&&<><br/><small>{o.deliveryMethod}{typeof o.shippingCents==='number'?` · frete ${o.shippingCents===0?'grátis':money(o.shippingCents/100)}`:''}</small></>}{o.shipZip&&<><br/><small>CEP {o.shipZip}{o.shipCity?` · ${o.shipCity}/${o.shipState||''}`:''}</small></>}{o.shippingWeightGrams?<><br/><small>Peso total: {o.shippingWeightGrams} g{o.shippingEta?` · prazo: ${o.shippingEta}`:''}</small></>:null}</td>
        <td>{(o.items||[]).map(it=>`${it.quantity||1}x ${it.productName||'item'}`).join(', ')||'—'}</td>
-       <td>{typeof o.totalCents==='number'?money(o.totalCents/100):'—'}</td>
+       <td>{typeof o.totalCents==='number'?money(o.totalCents/100):'—'}{typeof o.subtotalCents==='number'&&typeof o.shippingCents==='number'&&<><br/><small>produtos {money(o.subtotalCents/100)} + frete {money(o.shippingCents/100)}</small></>}</td>
        <td><span className="status-badge">{o.status||'—'}</span></td>
        <td>{o.createdAt?new Date(o.createdAt).toLocaleString('pt-BR'):'—'}</td>
        <td><details className="order-details"><summary>Ver</summary><pre>{JSON.stringify(o,null,2)}</pre></details></td>
@@ -176,6 +213,33 @@ export default function Page(){
     {reviewView.items.length===0&&<p>Nenhuma avaliação ainda.</p>}
     {reviewView.items.map(r=><div className="line" key={r.id}><span><b>{'★'.repeat(r.rating)}{'☆'.repeat(5-r.rating)}</b> {r.productName}<br/>{r.name}: {r.comment||'(sem comentário)'}<br/><small>{new Date(r.createdAt).toLocaleString('pt-BR')} · {r.approved?'✅ Publicada':'🚫 Despublicada'}</small></span><span className="row"><button type="button" className="chip" onClick={()=>toggleReview(r.id,!r.approved)}>{r.approved?'Despublicar':'Publicar'}</button><button type="button" className="chip" onClick={()=>delReview(r.id)}>Excluir</button></span></div>)}
     <Pager page={reviewView.safe} total={reviews.length} onPage={setReviewPage} label="avaliações"/>
+   </div>}
+
+   {tab==='entrega'&&<div>
+    <h2>Tabela de entrega</h2>
+    <p className="ship-hint">O frete é calculado pelo CEP do cliente e pelo peso total do pedido: valor base da zona até 1 kg + adicional por cada kg extra inteiro (1,1 kg cobra como 2 kg). O peso de cada produto fica no cadastro dele, em “Peso para o frete (gramas)”.</p>
+    {shipMsg&&<p className="notice" role="status">{shipMsg}</p>}
+    {!shipForm&&<p>Carregando a tabela de entrega…</p>}
+    {shipForm&&<form onSubmit={saveShipping}>
+     <label className="row admin-check"><input type="checkbox" checked={shipForm.pickupEnabled} onChange={e=>setShipForm(f=>f?{...f,pickupEnabled:e.target.checked}:f)}/> Retirada na loja grátis</label>
+     <div className="ship-admin-grid">
+      <label>Frete grátis (econômica) em pedidos a partir de (R$)<input inputMode="decimal" placeholder="Ex.: 300,00" value={shipForm.freeAbove} onChange={e=>setShipForm(f=>f?{...f,freeAbove:e.target.value}:f)}/><small>Deixe vazio para desligar. Só a entrega econômica zera; a expressa continua cobrada.</small></label>
+      <label>Adicional da entrega expressa (%)<input type="number" min="0" max="500" step="1" value={shipForm.expressPercent} onChange={e=>setShipForm(f=>f?{...f,expressPercent:e.target.value}:f)}/><small>80 significa: expressa = econômica + 80%, arredondada ao real inteiro.</small></label>
+     </div>
+     {SHIPPING_ZONE_IDS.map(id=>{const z=shipForm.zones[id];return <fieldset key={id} className="ship-zone">
+      <legend>{z.label}</legend>
+      <label className="row admin-check"><input type="checkbox" checked={z.active} onChange={e=>setZone(id,'active',e.target.checked)}/> Entregar nesta zona</label>
+      <div className="ship-admin-grid">
+       <label>Valor até 1 kg (R$)<input required inputMode="decimal" value={z.base} onChange={e=>setZone(id,'base',e.target.value)}/></label>
+       <label>Adicional por kg extra (R$)<input required inputMode="decimal" value={z.extra} onChange={e=>setZone(id,'extra',e.target.value)}/></label>
+       <label>Econômica: prazo mínimo (dias úteis)<input required type="number" min="0" max="90" step="1" value={z.stdMin} onChange={e=>setZone(id,'stdMin',e.target.value)}/></label>
+       <label>Econômica: prazo máximo (dias úteis)<input required type="number" min="0" max="90" step="1" value={z.stdMax} onChange={e=>setZone(id,'stdMax',e.target.value)}/></label>
+       <label>Expressa: prazo mínimo (dias úteis)<input required type="number" min="0" max="90" step="1" value={z.expMin} onChange={e=>setZone(id,'expMin',e.target.value)}/></label>
+       <label>Expressa: prazo máximo (dias úteis)<input required type="number" min="0" max="90" step="1" value={z.expMax} onChange={e=>setZone(id,'expMax',e.target.value)}/></label>
+      </div>
+     </fieldset>})}
+     <button className="btn" disabled={shipSaving}>{shipSaving?'Salvando…':'Salvar tabela de entrega'}</button>
+    </form>}
    </div>}
 
    {HAS_SUPPORT&&tab==='duvidas'&&<div>
@@ -201,6 +265,10 @@ export default function Page(){
      <label>Preço de venda (R$) *<input required inputMode="decimal" placeholder="49,90" value={form.price} onChange={e=>set('price',e.target.value)}/></label>
      <label>Preço antigo riscado (opcional)<input inputMode="decimal" placeholder="69,90" value={form.oldPrice} onChange={e=>set('oldPrice',e.target.value)}/></label>
      <label>Quantidade em estoque *<input required type="number" min="0" step="1" value={form.stock} onChange={e=>set('stock',e.target.value)}/></label>
+     <label>Peso para o frete (gramas) *<input required type="number" min="1" step="1" placeholder="500" value={form.weightGrams} onChange={e=>set('weightGrams',e.target.value)}/><small>Pese o produto já embalado. 500 g = meio quilo; 1000 g = 1 kg. É esse peso que calcula o frete.</small></label>
+     <label>Largura da caixa (cm, opcional)<input type="number" min="1" step="1" value={form.widthCm} onChange={e=>set('widthCm',e.target.value)}/></label>
+     <label>Altura da caixa (cm, opcional)<input type="number" min="1" step="1" value={form.heightCm} onChange={e=>set('heightCm',e.target.value)}/></label>
+     <label>Profundidade da caixa (cm, opcional)<input type="number" min="1" step="1" value={form.depthCm} onChange={e=>set('depthCm',e.target.value)}/><small>Medidas guardadas para uma futura cotação de transportadora; hoje o frete usa só o peso.</small></label>
      <label>Foto do produto<input type="file" accept="image/*" onChange={e=>onImage(e.target.files?.[0])}/><small>Escolha da galeria. A imagem é reduzida automaticamente.</small></label>
      {form.imageUrl&&<div><img src={form.imageUrl} alt="Prévia do produto" style={{maxWidth:'100%',borderRadius:12}}/><button type="button" className="chip" onClick={()=>set('imageUrl','')}>Remover foto</button></div>}
      <label>Ou link da imagem (opcional)<input type="url" placeholder="https://..." value={form.imageUrl.startsWith('data:')?'':form.imageUrl} onChange={e=>set('imageUrl',e.target.value)}/></label>
