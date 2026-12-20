@@ -1,5 +1,6 @@
 import {PrismaClient} from '@prisma/client';
 import {DEFAULT_SHIPPING_CONFIG} from '../src/lib/shipping';
+import {DEFAULT_FAQS} from '../src/lib/faq-defaults';
 const prisma=new PrismaClient();
 const categories=[['relogios','Relógios'],['smartwatches','Smartwatches'],['audio','Áudio'],['beleza','Beleza'],['automotivo','Automotivo']] as const;
 async function main(){
@@ -17,5 +18,7 @@ async function main(){
    zones:DEFAULT_SHIPPING_CONFIG.zones,
   },
  });
+ // Perguntas frequentes iniciais: update:{} nunca sobrescreve o admin.
+ for(const faq of DEFAULT_FAQS)await prisma.faq.upsert({where:{slug:faq.slug},update:{},create:faq});
 }
 main().finally(()=>prisma.$disconnect());

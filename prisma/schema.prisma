@@ -86,6 +86,7 @@ model Customer {
   cart Cart?
   sessions Session[]
   reviews Review[]
+  supportThreads SupportMessage[]
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt
 }
@@ -252,4 +253,63 @@ model Review {
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt
   @@index([productId,approved,createdAt])
+}
+
+enum SupportStatus {
+  OPEN
+  ANSWERED
+}
+enum SupportAuthor {
+  VISITOR
+  CUSTOMER
+  ADMIN
+}
+// Perguntas frequentes cadastradas no admin e exibidas em /duvidas.
+// slug é a chave estável do seed: editar pergunta/resposta no admin não
+// é sobrescrito ao rodar o seed de novo.
+model Faq {
+  id String @id @default(cuid())
+  slug String @unique
+  question String
+  answer String
+  sortOrder Int @default(0)
+  active Boolean @default(true)
+  supportThreads SupportMessage[]
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+  @@index([active,sortOrder])
+}
+// Conversa de suporte vinculada à conta do cliente (customerId). A
+// pergunta frequente de origem fica registrada na relação e no snapshot
+// faqQuestion, para o admin saber de onde a dúvida veio mesmo se a FAQ
+// for editada ou excluída depois. name/contact/tokenHash ficam opcionais
+// por compatibilidade; o caminho público exige login e não pede
+// nome/contato. O WhatsApp da loja segue como canal no rodapé/checkout.
+model SupportMessage {
+  id String @id @default(cuid())
+  customerId String?
+  customer Customer? @relation(fields:[customerId],references:[id],onDelete:SetNull)
+  faqId String?
+  faq Faq? @relation(fields:[faqId],references:[id],onDelete:SetNull)
+  faqQuestion String?
+  name String?
+  contact String?
+  message String
+  status SupportStatus @default(OPEN)
+  tokenHash String? @unique
+  replies SupportReply[]
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+  @@index([status,createdAt])
+  @@index([customerId,updatedAt])
+  @@index([faqId])
+}
+model SupportReply {
+  id String @id @default(cuid())
+  threadId String
+  thread SupportMessage @relation(fields:[threadId],references:[id],onDelete:Cascade)
+  author SupportAuthor
+  body String
+  createdAt DateTime @default(now())
+  @@index([threadId,createdAt])
 }
