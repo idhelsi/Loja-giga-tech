@@ -66,7 +66,7 @@ export function Header(){
      aria-expanded={catOpen} aria-label="Categoria da busca"
      onClick={()=>setCatOpen(v=>!v)}>
      <span>{cat==='todos'?'Tudo':(categoryLabels as Record<string,string>)[cat]}</span>
-     <span className="shop-search-chevron" aria-hidden="true">{catOpen?'⌃':'⌄'}</span>
+     <svg className={`shop-search-chevron${catOpen?' open':''}`} width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="m5 9 7 7 7-7"/></svg>
     </button>
     {catOpen&&<span className="shop-search-cat-list" role="listbox" aria-label="Categorias">
      {[['todos','Tudo'],...Object.entries(categoryLabels)].map(([k,v])=>
@@ -76,10 +76,9 @@ export function Header(){
     </span>}
    </span>
    <span className="shop-search-divider" aria-hidden="true"/>
-   <span className="shop-search-icon" aria-hidden="true">⌕</span>
+   <button type="submit" className="shop-search-icon" aria-label="Buscar"><svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.8-3.8"/></svg></button>
    <label className="sr-only" htmlFor="shop-search-input">Buscar produto ou palavra-chave</label>
-   <input id="shop-search-input" name="q" type="search" placeholder="Buscar produto ou palavra-chave"/>
-   <button type="submit" aria-label="Buscar">Buscar</button>
+   <input id="shop-search-input" name="q" type="search" placeholder="Buscar"/>
   </form>
   <div className="shop-actions">
    <div className="shop-cart-wrap" ref={cartRef}>
@@ -131,7 +130,7 @@ export function Header(){
   {menuOpen&&<div className="drawer-backdrop shop-drawer-backdrop" onClick={()=>setMenuOpen(false)}>
    <aside className="drawer shop-drawer" role="dialog" aria-modal="true" aria-label="Menu da loja"
     onClick={e=>e.stopPropagation()}>
-    <div className="shop-drawer-head"><span className="logo shop-logo"><img className="logo-img" src="https://raw.githubusercontent.com/idhelsi/Loja-giga-tech/main/assets/image/logo.png" alt="Giga Tech"/></span>
+    <div className="shop-drawer-head"><span className="shop-drawer-head-spacer" aria-hidden="true"/><span className="logo shop-logo"><img className="logo-img" src="https://raw.githubusercontent.com/idhelsi/Loja-giga-tech/main/assets/image/logo.png" alt="Giga Tech"/></span>
      <button type="button" className="icon-close" aria-label="Fechar menu" autoFocus onClick={()=>setMenuOpen(false)}>✕</button>
     </div>
     <nav className="drawer-nav shop-drawer-nav" aria-label="Navegação principal">
