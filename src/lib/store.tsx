@@ -5,7 +5,7 @@ import {useEffect,useMemo,type ReactNode} from 'react';
 import type {Product} from '@/lib/product-types';
 export type CartLine={productId:string;slug:string;qty:number};
 export type CartItem={product:Product;qty:number};
-export type Order={id:string;createdAt:string;total:number;status:string;character:string;server:string;faction:string;items:{name:string;qty:number;price:number}[];payment:string};
+export type Order={id:string;createdAt:string;total:number;status:string;phone?:string;deliveryMethod?:string;character?:string;server?:string;faction?:string;items:{name:string;qty:number;price:number}[];payment:string};
 type State={
  lines:CartLine[];products:Record<string,Product>;orders:Order[];hydrated:boolean;
  add:(p:Product)=>void;remove:(id:string)=>void;setQty:(id:string,q:number)=>void;clear:()=>void;
