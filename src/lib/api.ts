@@ -10,8 +10,8 @@ export function fail(code: string, message: string, status = 400, details?: unkn
   );
 }
 export const unauthorized = () =>
-  fail('UNAUTHORIZED', 'Não autorizado. Configure ADMIN_TOKEN e informe o token no painel.', 401);
-export const dbMissing = () => fail('DB_NOT_CONFIGURED', 'DATABASE_URL não configurada', 503);
+  fail('UNAUTHORIZED', 'Não autorizado.', 401);
+export const dbMissing = () => fail('SERVICE_UNAVAILABLE', 'Serviço temporariamente indisponível.', 503);
 export const invalid = (message = 'Dados inválidos', details?: unknown) =>
   fail('VALIDATION_ERROR', message, 400, details);
 
