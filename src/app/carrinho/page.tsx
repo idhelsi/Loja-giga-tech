@@ -1,10 +1,25 @@
 'use client';
 import Link from 'next/link';
+import {useEffect,useState} from 'react';
 import {useStore} from '@/lib/store';
 import {money} from '@/lib/product-types';
+import {normalizePixDiscountPercent,pixDiscountCents} from '@/lib/pix-discount';
 
 export default function Page(){
  const s=useStore();
+ // % de desconto Pix vigente (público, via availability). O servidor
+ // recalcula no fechamento; aqui é só a prévia dos totais sem frete.
+ const [pixPercent,setPixPercent]=useState(0);
+ useEffect(()=>{
+  let alive=true;
+  fetch('/api/checkout/availability',{cache:'no-store'})
+   .then(r=>r.ok?r.json():null)
+   .then(d=>{if(alive)setPixPercent(normalizePixDiscountPercent(d?.pixDiscountPercent))})
+   .catch(()=>{});
+  return()=>{alive=false};
+ },[]);
+ const subtotalCents=Math.round(s.total*100);
+ const discountCents=pixDiscountCents(subtotalCents,pixPercent,'pix');
  return <section className="panel cart-panel">
   <div className="checkout-top"><h1>Meu Carrinho</h1><Link className="checkout-continue" href="/#catalogo">Continuar Comprando</Link></div>
   {!s.items.length&&<p>Seu carrinho está vazio.</p>}
@@ -29,7 +44,13 @@ export default function Page(){
     <button type="button" className="cart-remove" onClick={()=>s.remove(i.product.id)}>Remover</button>
    </div>
   </div>)}
-  <h2>Total: {money(s.total)}</h2>
+  {pixPercent>0&&s.items.length>0
+   ?<div className="cart-totals" aria-label="Totais sem frete">
+     <div className="line"><span>Total no Pix (-{pixPercent}% nos produtos)</span><strong>{money((subtotalCents-discountCents)/100)}</strong></div>
+     <div className="line"><span>Total no cartão</span><strong>{money(s.total)}</strong></div>
+     <p className="ship-hint">Totais só dos produtos, sem frete. O frete é calculado no checkout pelo seu CEP e não tem desconto Pix.</p>
+    </div>
+   :<h2>Total: {money(s.total)}</h2>}
   {s.items.length>0&&<Link className="btn" href="/checkout">Ir ao checkout</Link>}
  </section>;
 }
