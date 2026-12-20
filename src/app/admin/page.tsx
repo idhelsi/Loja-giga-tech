@@ -4,10 +4,12 @@ import {money,type Product} from '@/lib/product-types';
 import {SHIPPING_ZONE_IDS,type ShippingConfigData,type ShippingZoneId} from '@/lib/shipping';
 type Form={name:string;slug:string;description:string;categorySlug:string;categoryName:string;price:string;oldPrice:string;stock:string;weightGrams:string;widthCm:string;heightCm:string;depthCm:string;imageUrl:string;icon:string;badge:string;delivery:string;status:string;featured:boolean};
 type Review={id:string;name:string;rating:number;comment:string;approved:boolean;createdAt:string;productName:string};
-type SupportThread={id:string;name:string;contact:string;message:string;status:string;createdAt:string;replies:{id:string;author:string;body:string;createdAt:string}[]};
+type SupportThread={id:string;name:string;contact:string;customer?:{id:string;name:string;email:string}|null;legacyVisitor?:boolean;faqQuestion?:string|null;message:string;status:string;createdAt:string;replies:{id:string;author:string;body:string;createdAt:string}[]};
+type Faq={id:string;slug:string;question:string;answer:string;sortOrder:number;active:boolean;createdAt:string;updatedAt:string};
+type FaqForm={question:string;answer:string;sortOrder:string;active:boolean};
 type OrderItem={quantity?:number;productName?:string};
 type Order={id?:string;code?:string;status?:string;subtotalCents?:number;shippingCents?:number;shippingMethod?:string;shippingZone?:string;shippingEta?:string;shippingWeightGrams?:number;shipZip?:string;shipCity?:string;shipState?:string;totalCents?:number;customerName?:string;customerEmail?:string;phone?:string;deliveryMethod?:string;createdAt?:string;customer?:{name?:string;email?:string}|null;items?:OrderItem[]};
-type Tab='produtos'|'pedidos'|'avaliacoes'|'entrega'|'duvidas';
+type Tab='produtos'|'pedidos'|'avaliacoes'|'entrega'|'perguntas'|'duvidas';
 type ZoneForm={label:string;base:string;extra:string;stdMin:string;stdMax:string;expMin:string;expMax:string;active:boolean};
 type ShipForm={pickupEnabled:boolean;freeAbove:string;expressPercent:string;zones:Record<ShippingZoneId,ZoneForm>};
 const centsToReais=(c:number)=>(c/100).toFixed(2).replace('.',',');
@@ -23,8 +25,9 @@ const shipFormFrom=(cfg:ShippingConfigData):ShipForm=>({
 });
 const PAGE_SIZE=10;
 const TOKEN_KEY='giga-admin-token';
-const HAS_SUPPORT=false;
+const HAS_SUPPORT=true;
 const cats: [string,string][]=[['relogios','Relógios'],['smartwatches','Smartwatches'],['audio','Áudio'],['beleza','Beleza'],['automotivo','Automotivo']];
+const emptyFaq:FaqForm={question:'',answer:'',sortOrder:'0',active:true};
 const empty:Form={name:'',slug:'',description:'',categorySlug:'relogios',categoryName:'Relógios',price:'',oldPrice:'',stock:'1',weightGrams:'500',widthCm:'',heightCm:'',depthCm:'',imageUrl:'',icon:'◆',badge:'',delivery:'Entrega combinada',status:'DRAFT',featured:false};
 const slugify=(s:string)=>s.normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase().replace(/[^a-z0-9]+/g,'-').replace(/^-|-$/g,'');
 const statusLabel=(s?:string)=>s==='ACTIVE'?'Publicado':s==='DRAFT'?'Rascunho':'Arquivado';
@@ -53,10 +56,11 @@ export default function Page(){
  const [products,setProducts]=useState<Product[]>([]);const [orders,setOrders]=useState<Order[]>([]);const [reviews,setReviews]=useState<Review[]>([]);
  const [support,setSupport]=useState<SupportThread[]>([]);const [replyDraft,setReplyDraft]=useState<Record<string,string>>({});
  const [shipForm,setShipForm]=useState<ShipForm|null>(null);const [shipMsg,setShipMsg]=useState('');const [shipSaving,setShipSaving]=useState(false);
+ const [faqs,setFaqs]=useState<Faq[]>([]);const [faqForm,setFaqForm]=useState<FaqForm>(emptyFaq);const [editingFaq,setEditingFaq]=useState('');const [faqDrawerOpen,setFaqDrawerOpen]=useState(false);const [faqSearch,setFaqSearch]=useState('');
  const [form,setForm]=useState<Form>(empty);const [editing,setEditing]=useState('');const [drawerOpen,setDrawerOpen]=useState(false);
  const [msg,setMsg]=useState('');const [formMsg,setFormMsg]=useState('');
  const [search,setSearch]=useState('');const [catFilter,setCatFilter]=useState('');const [statusFilter,setStatusFilter]=useState('');
- const [productPage,setProductPage]=useState(1);const [orderPage,setOrderPage]=useState(1);const [reviewPage,setReviewPage]=useState(1);const [supportPage,setSupportPage]=useState(1);
+ const [productPage,setProductPage]=useState(1);const [orderPage,setOrderPage]=useState(1);const [reviewPage,setReviewPage]=useState(1);const [supportPage,setSupportPage]=useState(1);const [faqPage,setFaqPage]=useState(1);
  const closeRef=useRef<HTMLButtonElement>(null);
  const headers=(tok=token)=>({Authorization:`Bearer ${tok}`,'Content-Type':'application/json'});
 
@@ -67,34 +71,36 @@ export default function Page(){
    const d=await r.json().catch(()=>({}));
    if(!r.ok){setActive(false);setMsg(d.message||'Chave inválida. Confira e tente de novo.');return}
    setProducts(Array.isArray(d)?d:[]);setActive(true);sessionStorage.setItem(TOKEN_KEY,tok);
-   const [o,rv,s,sh]=await Promise.all([
+   const [o,rv,s,sh,fq]=await Promise.all([
     fetch('/api/admin/orders',{headers:headers(tok)}),
     fetch('/api/admin/reviews',{headers:headers(tok)}),
     HAS_SUPPORT?fetch('/api/admin/support',{headers:headers(tok)}):Promise.resolve(null),
     fetch('/api/admin/shipping',{headers:headers(tok)}),
+    fetch('/api/admin/faq',{headers:headers(tok)}),
    ]);
    if(o.ok)setOrders(await o.json());
    if(rv.ok)setReviews(await rv.json());
    if(s&&s.ok)setSupport(await s.json());
    if(sh.ok)setShipForm(shipFormFrom(await sh.json()));
+   if(fq.ok)setFaqs(await fq.json());
   }catch{setActive(false);setMsg('Não consegui validar a chave agora. Tente de novo.')}
   finally{setChecking(false)}
  }
  useEffect(()=>{if(token)load(token)},[]); // eslint-disable-line
  useEffect(()=>{
-  if(!drawerOpen)return;
+  if(!drawerOpen&&!faqDrawerOpen)return;
   closeRef.current?.focus();
-  const onKey=(e:KeyboardEvent)=>{if(e.key==='Escape')closeDrawer()};
+  const onKey=(e:KeyboardEvent)=>{if(e.key==='Escape'){closeDrawer();closeFaqDrawer()}};
   document.addEventListener('keydown',onKey);
   const prev=document.body.style.overflow;document.body.style.overflow='hidden';
   return()=>{document.removeEventListener('keydown',onKey);document.body.style.overflow=prev};
- },[drawerOpen]); // eslint-disable-line
+ },[drawerOpen,faqDrawerOpen]); // eslint-disable-line
 
  const set=(k:keyof Form,v:string)=>setForm(f=>({...f,[k]:v}));
  function openNew(){setEditing('');setForm(empty);setFormMsg('');setDrawerOpen(true)}
  function openEdit(p:Product){setEditing(p.id);setFormMsg('');setForm({name:p.name,slug:p.slug,description:p.description,categorySlug:p.category,categoryName:p.categoryName||p.category,price:String(p.price),oldPrice:p.oldPrice?String(p.oldPrice):'',stock:String(p.stock),weightGrams:String(p.weightGrams??500),widthCm:p.widthCm?String(p.widthCm):'',heightCm:p.heightCm?String(p.heightCm):'',depthCm:p.depthCm?String(p.depthCm):'',imageUrl:p.imageUrl||'',icon:p.icon,badge:p.badge||'',delivery:p.delivery,status:p.status||'ACTIVE',featured:!!p.featured});setDrawerOpen(true)}
  function closeDrawer(){setDrawerOpen(false);setEditing('');setForm(empty);setFormMsg('')}
- function logout(){sessionStorage.removeItem(TOKEN_KEY);setToken('');setActive(false);setProducts([]);setOrders([]);setReviews([]);setSupport([]);setShipForm(null);closeDrawer();setMsg('Admin desativado nesta aba.')}
+ function logout(){sessionStorage.removeItem(TOKEN_KEY);setToken('');setActive(false);setProducts([]);setOrders([]);setReviews([]);setSupport([]);setFaqs([]);setShipForm(null);closeDrawer();closeFaqDrawer();setMsg('Admin desativado nesta aba.')}
  const setZone=(id:ShippingZoneId,k:keyof ZoneForm,v:string|boolean)=>setShipForm(f=>f?{...f,zones:{...f.zones,[id]:{...f.zones[id],[k]:v}}}:f);
  async function saveShipping(e:React.FormEvent){e.preventDefault();if(!shipForm||shipSaving)return;setShipSaving(true);setShipMsg('');
   const body:ShippingConfigData={
@@ -129,6 +135,18 @@ export default function Page(){
  async function replySupport(id:string){const message=(replyDraft[id]||'').trim();if(!message)return;const r=await fetch(`/api/admin/support/${id}`,{method:'POST',headers:headers(),body:JSON.stringify({message})});const d=await r.json().catch(()=>({}));if(r.ok){setSupport(ss=>ss.map(x=>x.id===id?{...x,status:'ANSWERED',replies:[...(x.replies||[]),d]}:x));setReplyDraft(dd=>({...dd,[id]:''}));setMsg('✅ Resposta enviada no chat.')}else setMsg(d.message||'Erro ao responder no chat.')}
  async function toggleSupport(id:string,status:string){const next=status==='OPEN'?'ANSWERED':'OPEN';const r=await fetch(`/api/admin/support/${id}`,{method:'PATCH',headers:headers(),body:JSON.stringify({status:next})});if(r.ok){setSupport(ss=>ss.map(x=>x.id===id?{...x,status:next}:x));setMsg(next==='ANSWERED'?'✅ Dúvida marcada como respondida.':'Dúvida reaberta.')}else setMsg('Erro ao atualizar a dúvida.')}
 
+ function openNewFaq(){setEditingFaq('');setFaqForm({...emptyFaq,sortOrder:String((faqs.reduce((m,f)=>Math.max(m,f.sortOrder),0)||0)+10)});setFormMsg('');setFaqDrawerOpen(true)}
+ function openEditFaq(f:Faq){setEditingFaq(f.id);setFaqForm({question:f.question,answer:f.answer,sortOrder:String(f.sortOrder),active:f.active});setFormMsg('');setFaqDrawerOpen(true)}
+ function closeFaqDrawer(){setFaqDrawerOpen(false);setEditingFaq('');setFaqForm(emptyFaq);setFormMsg('')}
+ async function submitFaq(e:React.FormEvent){e.preventDefault();
+  const body={question:faqForm.question.trim(),answer:faqForm.answer.trim(),sortOrder:Number(faqForm.sortOrder)||0,active:faqForm.active};
+  const r=await fetch(editingFaq?`/api/admin/faq/${editingFaq}`:'/api/admin/faq',{method:editingFaq?'PATCH':'POST',headers:headers(),body:JSON.stringify(body)});
+  const d=await r.json().catch(()=>({}));
+  if(r.ok){setMsg(editingFaq?'✅ Pergunta atualizada.':'✅ Pergunta cadastrada.');closeFaqDrawer();load()}
+  else setFormMsg(d.message||'Erro ao salvar a pergunta. Confira os campos.')}
+ async function toggleFaq(f:Faq){const r=await fetch(`/api/admin/faq/${f.id}`,{method:'PATCH',headers:headers(),body:JSON.stringify({active:!f.active})});if(r.ok){setFaqs(fs=>fs.map(x=>x.id===f.id?{...x,active:!f.active}:x));setMsg(!f.active?'✅ Pergunta ativada na loja.':'Pergunta desativada.')}else setMsg('Erro ao atualizar a pergunta.')}
+ async function delFaq(f:Faq){if(!confirm(`Excluir a pergunta “${f.question}”? As conversas que vieram dela continuam salvas.`))return;const r=await fetch(`/api/admin/faq/${f.id}`,{method:'DELETE',headers:headers()});if(r.ok){setFaqs(fs=>fs.filter(x=>x.id!==f.id));setMsg('Pergunta excluída.')}else setMsg('Erro ao excluir a pergunta.')}
+
  const filtered=useMemo(()=>{const q=search.trim().toLowerCase();return products.filter(p=>
   (!q||p.name.toLowerCase().includes(q)||p.slug.toLowerCase().includes(q)||(p.categoryName||p.category).toLowerCase().includes(q))&&
   (!catFilter||p.category===catFilter)&&
@@ -137,6 +155,8 @@ export default function Page(){
  const orderView=pageSlice(orders,orderPage);
  const reviewView=pageSlice(reviews,reviewPage);
  const supportView=pageSlice(support,supportPage);
+ const filteredFaqs=useMemo(()=>{const q=faqSearch.trim().toLowerCase();return faqs.filter(f=>!q||f.question.toLowerCase().includes(q)||f.answer.toLowerCase().includes(q))},[faqs,faqSearch]);
+ const faqView=pageSlice(filteredFaqs,faqPage);
  const openSupport=support.filter(s=>s.status==='OPEN').length;
 
  return <section className="panel admin-panel">
@@ -161,7 +181,8 @@ export default function Page(){
     <button type="button" className={`chip${tab==='pedidos'?' active':''}`} aria-pressed={tab==='pedidos'} onClick={()=>setTab('pedidos')}>Pedidos ({orders.length})</button>
     <button type="button" className={`chip${tab==='avaliacoes'?' active':''}`} aria-pressed={tab==='avaliacoes'} onClick={()=>setTab('avaliacoes')}>Avaliações ({reviews.length})</button>
     <button type="button" className={`chip${tab==='entrega'?' active':''}`} aria-pressed={tab==='entrega'} onClick={()=>setTab('entrega')}>🚚 Entrega</button>
-    {HAS_SUPPORT&&<button type="button" className={`chip${tab==='duvidas'?' active':''}`} aria-pressed={tab==='duvidas'} onClick={()=>setTab('duvidas')}>Dúvidas ({openSupport} abertas)</button>}
+    <button type="button" className={`chip${tab==='perguntas'?' active':''}`} aria-pressed={tab==='perguntas'} onClick={()=>setTab('perguntas')}>Perguntas frequentes ({faqs.length})</button>
+    {HAS_SUPPORT&&<button type="button" className={`chip${tab==='duvidas'?' active':''}`} aria-pressed={tab==='duvidas'} onClick={()=>setTab('duvidas')}>Conversas ({openSupport} abertas)</button>}
    </nav>
 
    {tab==='produtos'&&<div>
@@ -242,10 +263,35 @@ export default function Page(){
     </form>}
    </div>}
 
+   {tab==='perguntas'&&<div>
+    <div className="admin-filters">
+     <label>Buscar pergunta<input type="search" placeholder="Ex.: frete, retirada, pagamento" value={faqSearch} onChange={e=>{setFaqSearch(e.target.value);setFaqPage(1)}}/></label>
+     <button type="button" className="btn" onClick={openNewFaq}>➕ Nova pergunta</button>
+    </div>
+    <div className="admin-table-wrap"><table className="admin-table">
+     <thead><tr><th scope="col">Ordem</th><th scope="col">Pergunta</th><th scope="col">Resposta</th><th scope="col">Status</th><th scope="col">Ações</th></tr></thead>
+     <tbody>
+      {faqView.items.map(f=><tr key={f.id}>
+       <td>{f.sortOrder}</td>
+       <td><b>{f.question}</b></td>
+       <td>{f.answer.length>140?f.answer.slice(0,140)+'…':f.answer}</td>
+       <td><span className={`status-badge ${f.active?'is-active':'is-archived'}`}>{f.active?'Ativa na loja':'Desativada'}</span></td>
+       <td><span className="admin-actions">
+        <button type="button" className="chip" onClick={()=>openEditFaq(f)}>Editar</button>
+        <button type="button" className="chip" onClick={()=>toggleFaq(f)}>{f.active?'Desativar':'Ativar'}</button>
+        <button type="button" className="chip" onClick={()=>delFaq(f)}>Excluir</button>
+       </span></td>
+      </tr>)}
+      {faqView.items.length===0&&<tr><td colSpan={5}>Nenhuma pergunta encontrada.</td></tr>}
+     </tbody>
+    </table></div>
+    <Pager page={faqView.safe} total={filteredFaqs.length} onPage={setFaqPage} label="perguntas frequentes"/>
+   </div>}
+
    {HAS_SUPPORT&&tab==='duvidas'&&<div>
-    {supportView.items.length===0&&<p>Nenhuma dúvida recebida ainda.</p>}
-    {supportView.items.map(s=><div className="support-thread" key={s.id} style={{borderBottom:'1px solid #ffffff22',padding:'14px 0'}}><p><b>{s.name}</b> · {s.contact} · <small>{new Date(s.createdAt).toLocaleString('pt-BR')} · {s.status==='OPEN'?'🟡 Aberta':'✅ Respondida'}</small></p><div className="support-messages">{[{id:'first',author:'VISITOR',body:s.message,createdAt:s.createdAt},...(s.replies||[])].map(b=><div key={b.id} className={`support-bubble ${b.author==='ADMIN'?'admin':'visitor'}`}><small>{b.author==='ADMIN'?'giga-tech':s.name} · {new Date(b.createdAt).toLocaleString('pt-BR')}</small><p>{b.body}</p></div>)}</div><form className="support-send" onSubmit={e=>{e.preventDefault();replySupport(s.id)}}><input maxLength={2000} placeholder="Responder no chat..." value={replyDraft[s.id]||''} onChange={e=>setReplyDraft(dd=>({...dd,[s.id]:e.target.value}))} aria-label={`Responder ${s.name}`}/><button className="btn">Responder</button><button type="button" className="chip" onClick={()=>toggleSupport(s.id,s.status)}>{s.status==='OPEN'?'Marcar respondida':'Reabrir'}</button></form></div>)}
-    <Pager page={supportView.safe} total={support.length} onPage={setSupportPage} label="dúvidas"/>
+    {supportView.items.length===0&&<p>Nenhuma conversa recebida ainda.</p>}
+    {supportView.items.map(s=><div className="support-thread" key={s.id} style={{borderBottom:'1px solid #ffffff22',padding:'14px 0'}}><p><b>{s.name}</b> · {s.contact}{s.legacyVisitor?' · conversa antiga de visitante':' · conta do cliente'} · <small>{new Date(s.createdAt).toLocaleString('pt-BR')} · {s.status==='OPEN'?'🟡 Aberta':'✅ Respondida'}</small></p>{s.faqQuestion&&<p className="support-origin">Veio da pergunta frequente: <b>{s.faqQuestion}</b></p>}<div className="support-messages">{[{id:'first',author:'VISITOR',body:s.message,createdAt:s.createdAt},...(s.replies||[])].map(b=><div key={b.id} className={`support-bubble ${b.author==='ADMIN'?'admin':'visitor'}`}><small>{b.author==='ADMIN'?'giga-tech':s.name} · {new Date(b.createdAt).toLocaleString('pt-BR')}</small><p>{b.body}</p></div>)}</div><form className="support-send" onSubmit={e=>{e.preventDefault();replySupport(s.id)}}><input maxLength={2000} placeholder="Responder na conversa..." value={replyDraft[s.id]||''} onChange={e=>setReplyDraft(dd=>({...dd,[s.id]:e.target.value}))} aria-label={`Responder ${s.name}`}/><button className="btn">Responder</button><button type="button" className="chip" onClick={()=>toggleSupport(s.id,s.status)}>{s.status==='OPEN'?'Marcar respondida':'Reabrir'}</button></form></div>)}
+    <Pager page={supportView.safe} total={support.length} onPage={setSupportPage} label="conversas"/>
    </div>}
   </>}
 
@@ -280,6 +326,27 @@ export default function Page(){
      <div className="admin-drawer-actions">
       <button className="btn">{editing?'Salvar alterações':'Adicionar produto'}</button>
       <button type="button" className="chip" onClick={closeDrawer}>Cancelar</button>
+     </div>
+    </form>
+   </aside>
+  </>}
+ 
+  {faqDrawerOpen&&<>
+   <div className="admin-drawer-backdrop" onClick={closeFaqDrawer}/>
+   <aside className="admin-drawer" role="dialog" aria-modal="true" aria-label={editingFaq?'Editar pergunta frequente':'Nova pergunta frequente'}>
+    <div className="admin-drawer-head">
+     <h2>{editingFaq?'✏️ Editar pergunta':'➕ Nova pergunta'}</h2>
+     <button type="button" ref={closeRef} className="admin-drawer-close" aria-label="Fechar formulário da pergunta" onClick={closeFaqDrawer}>✕</button>
+    </div>
+    {formMsg&&<p className="notice" role="status">{formMsg}</p>}
+    <form onSubmit={submitFaq}>
+     <label>Pergunta *<input required maxLength={240} placeholder="Ex.: Vocês entregam no interior de Roraima?" value={faqForm.question} onChange={e=>setFaqForm(f=>({...f,question:e.target.value}))}/></label>
+     <label>Resposta *<textarea required rows={7} maxLength={4000} placeholder="Resposta pronta que o cliente lê em Perguntas frequentes..." value={faqForm.answer} onChange={e=>setFaqForm(f=>({...f,answer:e.target.value}))}/></label>
+     <label>Ordem na página<input type="number" step="1" value={faqForm.sortOrder} onChange={e=>setFaqForm(f=>({...f,sortOrder:e.target.value}))}/><small>Menor aparece primeiro. Use 10, 20, 30… para encaixar novas perguntas depois.</small></label>
+     <label className="row admin-check"><input type="checkbox" checked={faqForm.active} onChange={e=>setFaqForm(f=>({...f,active:e.target.checked}))}/> Ativa na loja</label>
+     <div className="admin-drawer-actions">
+      <button className="btn">{editingFaq?'Salvar alterações':'Cadastrar pergunta'}</button>
+      <button type="button" className="chip" onClick={closeFaqDrawer}>Cancelar</button>
      </div>
     </form>
    </aside>
