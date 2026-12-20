@@ -1,6 +1,7 @@
 import {NextResponse} from 'next/server';
 import crypto from 'node:crypto';
 import {prisma, hasDatabase} from '@/lib/db';
+import {safePaymentPayload} from '@/lib/payments';
 import {confirmPaidOrder} from '@/lib/orders';
 
 function secretOk(req: Request) {
@@ -15,7 +16,7 @@ function secretOk(req: Request) {
 
 export async function POST(req: Request) {
   if (!process.env.INTER_WEBHOOK_SECRET) {
-    return NextResponse.json({ok: false, message: 'INTER_WEBHOOK_SECRET não configurado'}, {status: 503});
+    return NextResponse.json({ok: false}, {status: 503});
   }
   if (!secretOk(req)) return NextResponse.json({ok: false}, {status: 401});
   const payload = await req.json().catch(() => ({}));
@@ -33,7 +34,7 @@ export async function POST(req: Request) {
       if (!Number.isFinite(receivedCents) || receivedCents !== payment.amountCents) continue;
       await prisma.payment.update({
         where: {id: payment.id},
-        data: {status: 'APPROVED', rawPayload: payload},
+        data: {status: 'APPROVED', rawPayload: safePaymentPayload({provider: 'inter', status: 'APPROVED', txid: String(txid), amountCents: receivedCents, currency: 'BRL'})},
       });
       await confirmPaidOrder(payment.orderId);
     }
