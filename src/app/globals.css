@@ -331,7 +331,7 @@ footer,.old-footer{font-family:var(--font-inter),Inter,Arial,sans-serif}
 
 /* Painel do usuário ao clicar no avatar (referência aprovada) */
 .user-menu-wrap{position:relative;display:inline-flex}
-.user-avatar-btn{display:inline-flex;align-items:center;gap:8px;border:0;background:transparent;color:inherit;font:inherit;font-weight:700;cursor:pointer;padding:2px;border-radius:999px}
+.user-avatar-btn{display:inline-flex;align-items:center;gap:8px;border:0;background:transparent;color:inherit;font:inherit;font-weight:700;cursor:pointer;padding:2px;border-radius:999px}.user-avatar-btn .avatar{border-color:#06ed9d}.user-avatar-btn .avatar-initial{background:transparent}
 .user-panel{position:absolute;right:0;top:calc(100% + 14px);width:min(340px,calc(100vw - 24px));background:var(--shop-popover-bg);color:var(--shop-text);border:1px solid var(--shop-line);border-radius:20px;padding:20px;box-shadow:0 26px 70px rgba(0,0,0,.5);z-index:1001}
 .user-panel-head{display:flex;align-items:center;gap:13px;margin-bottom:14px}
 .user-panel-head .avatar-large{width:54px;height:54px;flex:none}
@@ -460,3 +460,40 @@ body.shop-menu-open main,body.shop-menu-open footer{transform:translateX(var(--s
 .shop-search .shop-search-cat-btn{background:transparent;color:#17202b;font-weight:600;padding:9px 8px 9px 12px}
 .shop-search .shop-search-cat-list button{background:transparent;color:#17202b;font-weight:400;padding:11px 14px;border-radius:10px}
 .shop-search .shop-search-cat-list button.selected{font-weight:800}
+
+/* Desconto Pix configurável: linhas Pix/cartão sem mudar o design antigo. */
+.carousel-pix-line{display:block;font-size:13px;opacity:.8;margin-top:2px}
+.product-pix-line{font-size:14px;color:#06ed9d;margin:-8px 0 2px}
+.product-installment-line{font-size:14px;opacity:.8;margin:0 0 14px}
+.cart-totals{margin-top:8px}
+.cart-totals .line{padding:10px 0}
+.checkout-summary-discount{color:#06ed9d}
+.payment-submethods{display:flex;gap:18px;flex-wrap:wrap;margin-top:12px}
+.payment-submethod{display:inline-flex;align-items:center;gap:7px;cursor:pointer;font-weight:700}
+.payment-submethod input{width:auto;margin:0;accent-color:var(--shop-accent,#06ed9d)}
+
+/* Ajuste Nuuvem pedido por Douglas: logo colada no menu, sem linha, busca pill limpa. */
+.shop-header{border-bottom:0!important;box-shadow:none!important;gap:14px;padding:14px 20px}
+.shop-header.is-scrolled{border-bottom:0!important;box-shadow:none!important}
+.shop-menu-btn{width:36px;height:44px;border:0!important;background:transparent;border-radius:0;font-size:24px}
+.shop-logo{justify-self:start}
+.shop-header.sidebar-open>.shop-menu-btn,.shop-header.sidebar-open>.shop-logo{visibility:hidden}
+.shop-drawer{padding:0 20px 20px}
+.shop-drawer-head{height:72px;margin:0 -20px 14px;padding:14px 20px;justify-content:flex-start;gap:14px}
+.shop-drawer-head-spacer{width:36px;flex:none}
+.shop-drawer-head .icon-close{margin-left:auto}
+.shop-search{padding:4px 18px 4px 8px;gap:8px}
+.shop-search-cat-btn{gap:7px}
+.shop-search-chevron{position:static;flex:none;color:#17202b;transition:transform .2s ease}
+.shop-search-chevron.open{transform:rotate(180deg)}
+.shop-search .shop-search-icon{display:grid;place-items:center;background:transparent!important;color:#5b6572;padding:6px;border:0;cursor:pointer}
+.shop-search input{padding:9px 2px}
+@media(max-width:767px){
+ .shop-header{padding:12px 14px;gap:10px}
+ .shop-logo{justify-self:start}
+ .shop-drawer-head{height:68px;padding:12px 14px;margin:0 -20px 12px;gap:10px}
+ .shop-drawer-head-spacer{width:36px}
+}
+
+.shop-drawer-head{height:80px}
+@media(max-width:767px){.shop-drawer-head{height:68px}}
