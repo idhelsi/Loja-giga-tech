@@ -9,6 +9,9 @@ import {
 } from '@/lib/shipping';
 import {ShippingOptionsList,lookupCep,savedZip,rememberZip,useShippingQuote} from '@/components/shipping-calculator';
 
+type Availability={mercado_pago:boolean;inter:boolean;onlinePaymentAvailable:boolean};
+type Provider='mercado_pago'|'inter';
+
 export default function Page(){
  const s=useStore();
  const [msg,setMsg]=useState('');
@@ -21,6 +24,8 @@ export default function Page(){
  const [city,setCity]=useState('');
  const [state,setState]=useState('');
  const [cepMsg,setCepMsg]=useState('');
+ const [availability,setAvailability]=useState<Availability|null>(null);
+ const [provider,setProvider]=useState<Provider>('mercado_pago');
  const lastLookup=useRef('');
 
  const weightGrams=useMemo(
@@ -43,6 +48,22 @@ export default function Page(){
  const total=s.total+shippingCents/100;
  const freeAbove=quote?.freeShippingAboveCents??0;
  const missingForFree=freeAbove>0?freeAbove-Math.round(s.total*100):0;
+
+ // Disponibilidade pública (só booleanos): sem pagamento online liberado,
+ // a tela avisa e oferece o WhatsApp antes de pedir dados pessoais.
+ useEffect(()=>{
+  let alive=true;
+  fetch('/api/checkout/availability',{cache:'no-store'})
+   .then(r=>r.ok?r.json():null)
+   .then((d:Availability|null)=>{
+    if(!alive)return;
+    const next=d||{mercado_pago:false,inter:false,onlinePaymentAvailable:false};
+    setAvailability(next);
+    if(!next.mercado_pago&&next.inter)setProvider('inter');
+   })
+   .catch(()=>{if(alive)setAvailability({mercado_pago:false,inter:false,onlinePaymentAvailable:false})});
+  return()=>{alive=false};
+ },[]);
 
  // CEP já calculado na página do produto entra preenchido aqui.
  useEffect(()=>{
@@ -75,7 +96,7 @@ export default function Page(){
 
  async function submit(e:React.FormEvent<HTMLFormElement>){
   e.preventDefault();
-  if(sending)return;
+  if(sending||!availability?.[provider])return;
   if(option!=='pickup'&&!normalizeZip(zip)){
    setMsg('Informe o CEP de entrega para calcular o frete, ou escolha retirada na loja.');
    return;
@@ -98,7 +119,7 @@ export default function Page(){
    // Só a opção de frete vai para o servidor; o valor ele recalcula lá
    // com o peso real dos produtos. Nada de preço de frete vindo daqui.
    const raw={
-    provider:String(f.get('provider')),
+    provider,
     name:String(f.get('name')),email:String(f.get('email')),
     phone:String(f.get('phone')),shippingOption:option,
     notes:String(f.get('notes')||''),
@@ -117,8 +138,8 @@ export default function Page(){
    if(!res.ok){setMsg(data.message||'Erro');return}
    const order={
     id:data.orderId,createdAt:new Date().toISOString(),total:data.total,status:data.status,
-    phone:payload.phone,deliveryMethod:data.deliveryMethod||SHIPPING_OPTION_LABELS[option],
-    shippingCents:data.shippingCents,shippingEta:data.shippingEta,
+    phone:payload.phone,deliveryMethod:SHIPPING_OPTION_LABELS[option],
+    shippingCents:chosen.cents,shippingEta:chosen.etaLabel,
     shipZip:option==='pickup'?undefined:formatZip(zip),
     shipCity:option==='pickup'?undefined:city,
     shipState:option==='pickup'?undefined:state,
@@ -135,14 +156,26 @@ export default function Page(){
   }finally{setSending(false)}
  }
 
+ if(!availability){
+  return <section className="panel"><h1>Checkout</h1><p>Verificando as formas de pagamento…</p></section>;
+ }
+ if(!availability.onlinePaymentAvailable){
+  return <section className="panel">
+   <h1>Checkout</h1>
+   <p>Subtotal dos produtos: {money(s.total)}{chosen?` · Frete estimado: ${shippingCents===0?'Grátis':money(shippingCents/100)} · Total estimado: ${money(total)}`:''}</p>
+   <p className="notice">O pagamento online ainda não está liberado. Finalize sua compra pelo WhatsApp da loja — nenhum dado de pagamento é pedido aqui.</p>
+   <p><a className="btn" href="https://wa.me/5595981076408" target="_blank" rel="noreferrer">Finalizar pelo WhatsApp</a></p>
+  </section>;
+ }
+
  return <section className="panel">
   <h1>Checkout</h1>
-  <p>Mercado Pago Pix/cartão ou Inter Pix PJ. Sem credenciais, demo.</p>
+  <p>Mercado Pago Pix/cartão ou Inter Pix PJ.</p>
   <form onSubmit={submit}>
    <label>Pagamento
-    <select name="provider">
-     <option value="mercado_pago">Mercado Pago — Pix ou cartão</option>
-     <option value="inter">Inter Pix PJ</option>
+    <select name="provider" value={provider} onChange={e=>setProvider(e.target.value as Provider)}>
+     <option value="mercado_pago" disabled={!availability.mercado_pago}>Mercado Pago — Pix ou cartão</option>
+     <option value="inter" disabled={!availability.inter}>Inter Pix PJ</option>
     </select>
    </label>
    <label>Nome<input name="name" required/></label>
@@ -186,7 +219,7 @@ export default function Page(){
     <div className="line ship-total"><span>Total</span><span>{money(total)}</span></div>
    </div>
 
-   <button className="btn" disabled={!s.items.length||sending||!chosen}>
+   <button className="btn" disabled={!s.items.length||sending||!chosen||!availability[provider]}>
     {sending?'Enviando...':`Finalizar pedido · ${money(total)}`}
    </button>
   </form>
