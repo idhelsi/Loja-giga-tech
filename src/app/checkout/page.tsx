@@ -4,13 +4,14 @@ import {useEffect,useMemo,useRef,useState} from 'react';
 import {useStore} from '@/lib/store';
 import {categoryLabels,money} from '@/lib/product-types';
 import {checkoutSchema} from '@/lib/validation';
+import {normalizePixDiscountPercent,pixDiscountCents,type PaymentMethod} from '@/lib/pix-discount';
 import {
   normalizeZip,formatZip,formatWeight,SHIPPING_OPTION_LABELS,
   type ShippingOptionId,
 } from '@/lib/shipping';
 import {ShippingOptionsList,lookupCep,savedZip,rememberZip,useShippingQuote} from '@/components/shipping-calculator';
 
-type Availability={mercado_pago:boolean;inter:boolean;onlinePaymentAvailable:boolean};
+type Availability={mercado_pago:boolean;inter:boolean;onlinePaymentAvailable:boolean;pixDiscountPercent?:number};
 type Provider='mercado_pago'|'inter';
 
 export default function Page(){
@@ -27,6 +28,10 @@ export default function Page(){
  const [cepMsg,setCepMsg]=useState('');
  const [availability,setAvailability]=useState<Availability|null>(null);
  const [provider,setProvider]=useState<Provider>('mercado_pago');
+ const [paymentMethod,setPaymentMethod]=useState<PaymentMethod>('pix');
+ // Inter é só Pix: o método efetivo força Pix mesmo se "cartão" estava marcado.
+ const effectiveMethod:PaymentMethod=provider==='inter'?'pix':paymentMethod;
+ const pixPercent=normalizePixDiscountPercent(availability?.pixDiscountPercent);
  const lastLookup=useRef('');
 
  const weightGrams=useMemo(
@@ -46,11 +51,15 @@ export default function Page(){
   ||quote?.options.find(o=>o.id==='standard')||quote?.options[0];
  const option=chosen?.id??selectedOption;
  const shippingCents=chosen?.cents??0;
- const total=s.total+shippingCents/100;
+ // Desconto Pix só nos produtos; frete entra cheio. Frete grátis segue
+ // sobre o subtotal cheio (quotePayload/missingForFree usam s.total).
+ const subtotalCents=Math.round(s.total*100);
+ const discountCents=pixDiscountCents(subtotalCents,pixPercent,effectiveMethod);
+ const total=(subtotalCents-discountCents+shippingCents)/100;
  const freeAbove=quote?.freeShippingAboveCents??0;
  const missingForFree=freeAbove>0?freeAbove-Math.round(s.total*100):0;
 
- // Disponibilidade pública (só booleanos): sem pagamento online liberado,
+ // Disponibilidade pública (booleanos + % Pix): sem pagamento online liberado,
  // a tela avisa e oferece o WhatsApp antes de pedir dados pessoais.
  useEffect(()=>{
   let alive=true;
@@ -58,11 +67,11 @@ export default function Page(){
    .then(r=>r.ok?r.json():null)
    .then((d:Availability|null)=>{
     if(!alive)return;
-    const next=d||{mercado_pago:false,inter:false,onlinePaymentAvailable:false};
+    const next=d||{mercado_pago:false,inter:false,onlinePaymentAvailable:false,pixDiscountPercent:0};
     setAvailability(next);
     if(!next.mercado_pago&&next.inter)setProvider('inter');
    })
-   .catch(()=>{if(alive)setAvailability({mercado_pago:false,inter:false,onlinePaymentAvailable:false})});
+   .catch(()=>{if(alive)setAvailability({mercado_pago:false,inter:false,onlinePaymentAvailable:false,pixDiscountPercent:0})});
   return()=>{alive=false};
  },[]);
 
@@ -120,7 +129,7 @@ export default function Page(){
    // Só a opção de frete vai para o servidor; o valor ele recalcula lá
    // com o peso real dos produtos. Nada de preço de frete vindo daqui.
    const raw={
-    provider,
+    provider,paymentMethod:effectiveMethod,
     name:String(f.get('name')),email:String(f.get('email')),
     phone:String(f.get('phone')),shippingOption:option,
     notes:String(f.get('notes')||''),
@@ -182,6 +191,7 @@ export default function Page(){
   </article>)}
   <div className="checkout-summary" aria-label="Resumo de valores">
    <div className="line"><span>Subtotal dos produtos</span><span>{money(s.total)}</span></div>
+   {discountCents>0&&<div className="line checkout-summary-discount"><span>Desconto Pix (-{pixPercent}% nos produtos)</span><span>-{money(discountCents/100)}</span></div>}
    <div className="line"><span>Frete — {SHIPPING_OPTION_LABELS[option]}{option!=='pickup'&&quote?.zoneLabel?` (${quote.zoneLabel})`:''}</span>
     <span>{!chosen?'informe o CEP':shippingCents===0?'Grátis':money(shippingCents/100)}</span></div>
    <div className="line checkout-summary-total"><span>Total estimado</span><span>{money(total)}</span></div>
@@ -208,22 +218,35 @@ export default function Page(){
  const paymentCard=(action:React.ReactNode)=><section className="checkout-card" aria-label="Formas de pagamento">
   <h2>Formas de Pagamento</h2>
   <div className="payment-methods" role="radiogroup" aria-label="Forma de pagamento">
-   <label className={`payment-method${provider==='mercado_pago'?' selected':''}${availability&&!availability.mercado_pago?' disabled':''}`}>
+   <div className={`payment-method${provider==='mercado_pago'?' selected':''}`}>
     <input type="radio" name="provider" value="mercado_pago" checked={provider==='mercado_pago'}
-     disabled={!availability?.mercado_pago} onChange={()=>setProvider('mercado_pago')}/>
+     disabled={!availability?.mercado_pago} onChange={()=>setProvider('mercado_pago')}
+     aria-label="Mercado Pago"/>
     <span className="payment-method-body">
      <span className="payment-method-title">Mercado Pago — Pix ou cartão
       <span className={`payment-badge${availability?.mercado_pago?' available':''}`}>{availability?.mercado_pago?'Disponível':'Em breve'}</span></span>
      <p>Pague com Pix ou cartão pelo Mercado Pago quando o pagamento online estiver liberado.</p>
+     <span className="payment-submethods" role="radiogroup" aria-label="Pix ou cartão no Mercado Pago">
+      <label className="payment-submethod">
+       <input type="radio" name="paymentMethod" value="pix" checked={effectiveMethod==='pix'}
+        onChange={()=>{setProvider('mercado_pago');setPaymentMethod('pix')}}/>
+       <span>Pix{pixPercent>0?` (-${pixPercent}% nos produtos)`:''}</span>
+      </label>
+      <label className="payment-submethod">
+       <input type="radio" name="paymentMethod" value="card" checked={effectiveMethod==='card'}
+        onChange={()=>{setProvider('mercado_pago');setPaymentMethod('card')}}/>
+       <span>Cartão</span>
+      </label>
+     </span>
     </span>
-   </label>
+   </div>
    <label className={`payment-method${provider==='inter'?' selected':''}${availability&&!availability.inter?' disabled':''}`}>
     <input type="radio" name="provider" value="inter" checked={provider==='inter'}
-     disabled={!availability?.inter} onChange={()=>setProvider('inter')}/>
+     disabled={!availability?.inter} onChange={()=>{setProvider('inter');setPaymentMethod('pix')}}/>
     <span className="payment-method-body">
      <span className="payment-method-title">Inter — Pix PJ
       <span className={`payment-badge${availability?.inter?' available':''}`}>{availability?.inter?'Disponível':'Em breve'}</span></span>
-     <p>Pix pela conta PJ do Inter quando essa integração estiver liberada.</p>
+     <p>Pix pela conta PJ do Inter quando essa integração estiver liberada.{pixPercent>0?` Desconto de ${pixPercent}% nos produtos pagando no Pix.`:''}</p>
     </span>
    </label>
   </div>
