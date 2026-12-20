@@ -139,3 +139,39 @@ label.ship-option{cursor:pointer;margin:0}
 .ship-zone{border:1px solid #1f2a24;border-radius:14px;padding:16px;margin:16px 0;background:#0b0f0d}
 .ship-zone legend{color:#06ed9d;font-weight:bold;padding:0 8px}
 @media(max-width:767px){.ship-admin-grid{grid-template-columns:1fr}}
+
+/* Design antigo da área de produtos (print de Douglas, 2026-12-19):
+   fundo cinza #dcdcdc + Montserrat na loja; header/footer pretos;
+   card 250px branco translúcido, preço verde, Pix/12x, botão verde. */
+body{background:#dcdcdc;color:#111}
+main{background:#dcdcdc;font-family:var(--font-montserrat),Montserrat,Arial,sans-serif}
+.header{background:rgba(8,10,9,.98);color:#fff}
+.old-footer{background:#080a09;color:#fff}
+.panel{background:#101512;color:#fff;border-color:#1f2a24}
+.carousel{background:#080a09;color:#fff;max-width:1140px;margin:24px auto;border-color:#06ed9d66}
+.section{max-width:1140px;margin:auto;padding:30px 15px 50px;color:#111}
+.section h2{color:#111}
+.section input{background:#fff;color:#111;border:1px solid #999}
+.section input::placeholder{color:#666}
+.filters .chip{background:#080a09;color:#fff;border-color:#080a09}
+.filters .chip.active{background:#06ed9d;color:#080a09;border-color:#06ed9d;font-weight:bold}
+.section .chip{background:#080a09;color:#fff;border-color:#080a09}
+.grid{display:grid;grid-template-columns:repeat(4,250px);gap:15px;justify-content:center;justify-items:center;margin:15px 0}
+.card{position:relative;width:250px;height:auto;min-height:400px;padding:0;overflow:hidden;background:rgba(255,255,255,.8);color:#000;border:0;border-radius:3%;box-shadow:0 1px 5px rgba(0,0,0,.3);display:flex;flex-direction:column;font-family:var(--font-montserrat),Montserrat,Arial,sans-serif}
+.card .product-img,.card .icon{width:100%;height:240px;object-fit:cover;border-radius:0;font-size:90px;display:grid;place-items:center;background:#eee}
+.card .badge{position:absolute;right:10px;top:10px;background:#06ed9d;color:#080a09;padding:4px 10px;border-radius:999px;font-size:12px;font-weight:bold}
+.card-body{display:flex;flex-direction:column;align-items:flex-start;width:100%;padding:0 5px}
+.card h3{margin:5px 0 2px 5px;font-size:15px;font-weight:600;color:rgb(66,70,77);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:calc(100% - 10px)}
+.card .rating-stars{margin:0 0 0 5px;font-size:12px;color:rgb(86,92,105)}
+.card .rating-stars .star{font-size:14px}
+.card .old-price{margin:0 0 0 5px;font-size:12px;line-height:22px;height:12px;font-weight:400;color:rgb(86,92,105);text-decoration:line-through}
+.card .price{margin:0 0 0 7px;font-size:21px;line-height:1.15;font-weight:700;color:#06ed9d}
+.card .pix-line{margin:1px 0 0 7px;font-size:11px;color:rgb(86,92,105)}
+.card .installment-line{margin:0 0 6px 7px;font-size:11px;color:rgb(86,92,105)}
+.card button.add-to-cart{margin:auto 3px 3px;width:97%;height:30px;display:flex;align-items:center;justify-content:center;background:#06ed9d;color:#fff;border:0;border-radius:10px;font-size:13px;font-weight:700;cursor:pointer;font-family:inherit}
+.card button.add-to-cart:hover{opacity:.7}
+.card button.add-to-cart:disabled{background:#ccc;color:#666;cursor:not-allowed;opacity:1}
+.card.skeleton{background:rgba(255,255,255,.8);padding:16px}
+.card.skeleton .sk-line{background:#0002}
+@media(max-width:1099px){.grid{grid-template-columns:repeat(2,250px)}.carousel{margin:20px 15px}}
+@media(max-width:767px){.grid{grid-template-columns:minmax(0,340px);justify-content:center;gap:20px}.card{width:100%;height:auto;min-height:420px}.card .product-img,.card .icon{height:250px}.card h3{white-space:normal;overflow:visible;text-overflow:clip;font-size:16px;line-height:1.25}.section{padding:24px 15px 40px}}
