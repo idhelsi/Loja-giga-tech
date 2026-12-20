@@ -13,14 +13,33 @@ export function Header(){
  const s=useStore();
  const [menuOpen,setMenuOpen]=useState(false);
  const [cartOpen,setCartOpen]=useState(false);
+ const [scrolled,setScrolled]=useState(false);
+ const [catOpen,setCatOpen]=useState(false);
+ const [cat,setCat]=useState('todos');
+ const catRef=useRef<HTMLSpanElement>(null);
  const cartRef=useRef<HTMLDivElement>(null);
- const closeAll=()=>{setMenuOpen(false);setCartOpen(false)};
+ const closeAll=()=>{setMenuOpen(false);setCartOpen(false);setCatOpen(false)};
 
  useEffect(()=>{
   const onKey=(e:KeyboardEvent)=>{if(e.key==='Escape')closeAll()};
   document.addEventListener('keydown',onKey);
   return()=>document.removeEventListener('keydown',onKey);
  },[]);
+ useEffect(()=>{
+  const onScroll=()=>setScrolled(window.scrollY>8);
+  onScroll();window.addEventListener('scroll',onScroll,{passive:true});
+  return()=>window.removeEventListener('scroll',onScroll);
+ },[]);
+ useEffect(()=>{
+  document.body.classList.toggle('shop-menu-open',menuOpen);
+  return()=>document.body.classList.remove('shop-menu-open');
+ },[menuOpen]);
+ useEffect(()=>{
+  if(!catOpen)return;
+  const onClick=(e:MouseEvent)=>{if(catRef.current&&!catRef.current.contains(e.target as Node))setCatOpen(false)};
+  document.addEventListener('mousedown',onClick);
+  return()=>document.removeEventListener('mousedown',onClick);
+ },[catOpen]);
  useEffect(()=>{
   if(!menuOpen)return;
   const old=document.body.style.overflow;
@@ -36,18 +55,25 @@ export function Header(){
   return()=>document.removeEventListener('mousedown',onClick);
  },[cartOpen]);
 
- return <header className="header shop-header">
+ return <header className={`header shop-header${scrolled?' is-scrolled':''}${menuOpen?' sidebar-open':''}`}>
   <button type="button" className="menu-btn shop-menu-btn" aria-label="Abrir menu"
    aria-expanded={menuOpen} aria-haspopup="dialog" onClick={()=>{setCartOpen(false);setMenuOpen(true)}}>☰</button>
   <Link className="logo shop-logo" href="/" aria-label="Giga Tech — início"><img className="logo-img" src="https://raw.githubusercontent.com/idhelsi/Loja-giga-tech/main/assets/image/logo.png" alt="Giga Tech"/></Link>
   <form className="shop-search" method="get" action="/" role="search">
-   <label className="sr-only" htmlFor="shop-search-category">Categoria da busca</label>
-   <span className="shop-search-select-wrap">
-    <select id="shop-search-category" name="cat" defaultValue="todos" aria-label="Categoria da busca">
-     <option value="todos">Tudo</option>
-     {Object.entries(categoryLabels).map(([k,v])=><option key={k} value={k}>{v}</option>)}
-    </select>
-    <span className="shop-search-chevron" aria-hidden="true">⌄</span>
+   <input type="hidden" name="cat" value={cat}/>
+   <span className="shop-search-select-wrap" ref={catRef}>
+    <button type="button" className="shop-search-cat-btn" aria-haspopup="listbox"
+     aria-expanded={catOpen} aria-label="Categoria da busca"
+     onClick={()=>setCatOpen(v=>!v)}>
+     <span>{cat==='todos'?'Tudo':(categoryLabels as Record<string,string>)[cat]}</span>
+     <span className="shop-search-chevron" aria-hidden="true">{catOpen?'⌃':'⌄'}</span>
+    </button>
+    {catOpen&&<span className="shop-search-cat-list" role="listbox" aria-label="Categorias">
+     {[['todos','Tudo'],...Object.entries(categoryLabels)].map(([k,v])=>
+      <button type="button" key={k} role="option" aria-selected={cat===k}
+       className={cat===k?'selected':''}
+       onClick={()=>{setCat(k);setCatOpen(false)}}>{v}</button>)}
+    </span>}
    </span>
    <span className="shop-search-divider" aria-hidden="true"/>
    <span className="shop-search-icon" aria-hidden="true">⌕</span>

@@ -227,3 +227,35 @@ export function SupportChatDrawer({open,origin,initialThreadId,onClose}:{
   </aside>
  </>;
 }
+
+// Balão flutuante discreto (pedido Douglas 2026-12-20): pequeno, sem
+// popup automático; abre o mesmo drawer. Badge = conversas ANSWERED
+// (resposta da loja aguardando leitura), via API existente, sem migration.
+export function SupportFloat(){
+ const [open,setOpen]=useState(false);
+ const [unread,setUnread]=useState(0);
+ useEffect(()=>{
+  let alive=true;
+  const check=async()=>{
+   try{
+    const r=await fetch('/api/support',{cache:'no-store'});
+    if(!r.ok){if(alive)setUnread(0);return}
+    const rows=await r.json();
+    if(alive&&Array.isArray(rows))
+     setUnread(rows.filter((t:Thread)=>t.status==='ANSWERED').length);
+   }catch{}
+  };
+  check();const timer=setInterval(check,30000);
+  return()=>{alive=false;clearInterval(timer)};
+ },[open]);
+ return <>
+  <button type="button" className="support-float"
+   aria-label={unread?`Abrir conversa com a loja (${unread} resposta${unread>1?'s':''} nova${unread>1?'s':''})`:'Abrir conversa com a loja'}
+   aria-haspopup="dialog" aria-expanded={open}
+   onClick={()=>setOpen(true)}>
+   <svg width="22" height="22" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12 3C6.5 3 2 6.9 2 11.7c0 2.7 1.4 5.1 3.7 6.6-.1 1-.5 2.4-1.2 3.4 0 0 2.8-.3 4.7-1.6.9.2 1.8.3 2.8.3 5.5 0 10-3.9 10-8.7S17.5 3 12 3Z"/></svg>
+   {unread>0&&<span className="support-float-badge" aria-hidden="true">{unread>9?'9+':unread}</span>}
+  </button>
+  <SupportChatDrawer open={open} origin={null} onClose={()=>setOpen(false)}/>
+ </>;
+}

@@ -74,7 +74,6 @@ export function AuthDialog(){
    <button type="button" className="user-avatar-btn" aria-label={`Abrir menu da conta de ${user.name}`}
     aria-expanded={panelOpen} aria-haspopup="dialog" onClick={()=>setPanelOpen(v=>!v)}>
     {user.avatarUrl?<img src={user.avatarUrl} alt="" className="avatar"/>:<span className="avatar avatar-initial">{user.name.charAt(0).toUpperCase()}</span>}
-    <span className="profile-name">{user.name.split(' ')[0]}</span>
    </button>
    {panelOpen&&<section className="user-panel" role="dialog" aria-label="Menu da minha conta">
     <div className="user-panel-head">
