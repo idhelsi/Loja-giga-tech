@@ -7,7 +7,7 @@ import {ProductCard,CatalogSkeleton} from '@/components/product-card';
 import {FeaturedCarousel} from '@/components/featured-carousel';
 export const dynamic='force-dynamic';
 // Server-first: catálogo renderiza no servidor, filtros vivem na URL
-// (?cat=gold&q=...), client só nas ilhas (botão adicionar, header).
+// (?cat=relogios&q=...), client só nas ilhas (botão adicionar, header).
 async function Catalog({cat,q}:{cat:string;q:string}){
  const products=await listProducts();
  const list=products.filter(p=>(cat==='todos'||p.category===cat)&&p.name.toLowerCase().includes(q.toLowerCase()));
