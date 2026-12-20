@@ -1,7 +1,8 @@
 'use client';
+import Link from 'next/link';
 import {useEffect,useMemo,useRef,useState} from 'react';
 import {useStore} from '@/lib/store';
-import {money} from '@/lib/product-types';
+import {categoryLabels,money} from '@/lib/product-types';
 import {checkoutSchema} from '@/lib/validation';
 import {
   normalizeZip,formatZip,formatWeight,SHIPPING_OPTION_LABELS,
@@ -156,73 +157,124 @@ export default function Page(){
   }finally{setSending(false)}
  }
 
+ const itemsCard=<section className="checkout-card" aria-label="Itens do carrinho">
+  <div className="checkout-card-head"><h2>Produto</h2>
+   {s.items.length>0&&<button type="button" className="checkout-clear" onClick={()=>s.clear()}>Limpar Carrinho</button>}
+  </div>
+  {!s.items.length&&<p>Seu carrinho está vazio. <Link href="/#catalogo">Ver o catálogo</Link></p>}
+  {s.items.map(i=><article className="checkout-item" key={i.product.id}>
+   <Link className="checkout-item-thumb" href={`/produto/${i.product.slug}`} aria-label={`Ver ${i.product.name}`}>
+    {i.product.imageUrl?<img src={i.product.imageUrl} alt=""/>:<span aria-hidden="true">{i.product.icon||'◆'}</span>}
+   </Link>
+   <div className="checkout-item-info">
+    <Link href={`/produto/${i.product.slug}`}>{i.product.name}</Link>
+    <span className="checkout-item-meta">{i.product.categoryName||categoryLabels[i.product.category]}</span>
+    <label className="cart-qty">Quantidade
+     <input type="number" min="1" max={i.product.stock||99} value={i.qty}
+      onChange={e=>s.setQty(i.product.id,Number(e.target.value))}/>
+    </label>
+   </div>
+   <div className="checkout-item-side">
+    {i.product.oldPrice&&i.product.oldPrice>i.product.price&&<s>{money(i.product.oldPrice*i.qty)}</s>}
+    <strong>{money(i.product.price*i.qty)}</strong>
+    <button type="button" className="cart-remove" onClick={()=>s.remove(i.product.id)}>Remover</button>
+   </div>
+  </article>)}
+  <div className="checkout-summary" aria-label="Resumo de valores">
+   <div className="line"><span>Subtotal dos produtos</span><span>{money(s.total)}</span></div>
+   <div className="line"><span>Frete — {SHIPPING_OPTION_LABELS[option]}{option!=='pickup'&&quote?.zoneLabel?` (${quote.zoneLabel})`:''}</span>
+    <span>{!chosen?'informe o CEP':shippingCents===0?'Grátis':money(shippingCents/100)}</span></div>
+   <div className="line checkout-summary-total"><span>Total estimado</span><span>{money(total)}</span></div>
+  </div>
+ </section>;
+
+ // Frete por CEP/peso visível sem coletar endereço completo: só o CEP
+ // (lembrado no navegador) e a opção de entrega escolhida.
+ const shippingCard=<section className="checkout-card shipping-box" aria-label="Forma de entrega">
+  <h2>Forma de entrega</h2>
+  <p className="ship-hint">Peso total do carrinho: {formatWeight(weightGrams)}. O frete depende do CEP e do peso.</p>
+  {missingForFree>0&&<p className="ship-place">Faltam {money(missingForFree/100)} em produtos para o frete econômico sair grátis.</p>}
+  <label>CEP de entrega
+   <input name="zip" inputMode="numeric" autoComplete="postal-code" placeholder="69300-000"
+    value={zip} onChange={e=>setZip(e.target.value)}/>
+  </label>
+  {cepMsg&&<p className="ship-place" role="status">{cepMsg}</p>}
+  {quoteError&&<p className="ship-hint" role="status">{quoteError}</p>}
+  {quoteLoading&&!quote
+   ? <p className="ship-hint">Calculando o frete…</p>
+   : <ShippingOptionsList quote={quote} zip={zip} selected={option} onSelect={setOption}/>}
+ </section>;
+
+ const paymentCard=(action:React.ReactNode)=><section className="checkout-card" aria-label="Formas de pagamento">
+  <h2>Formas de Pagamento</h2>
+  <div className="payment-methods" role="radiogroup" aria-label="Forma de pagamento">
+   <label className={`payment-method${provider==='mercado_pago'?' selected':''}${availability&&!availability.mercado_pago?' disabled':''}`}>
+    <input type="radio" name="provider" value="mercado_pago" checked={provider==='mercado_pago'}
+     disabled={!availability?.mercado_pago} onChange={()=>setProvider('mercado_pago')}/>
+    <span className="payment-method-body">
+     <span className="payment-method-title">Mercado Pago — Pix ou cartão
+      <span className={`payment-badge${availability?.mercado_pago?' available':''}`}>{availability?.mercado_pago?'Disponível':'Em breve'}</span></span>
+     <p>Pague com Pix ou cartão pelo Mercado Pago quando o pagamento online estiver liberado.</p>
+    </span>
+   </label>
+   <label className={`payment-method${provider==='inter'?' selected':''}${availability&&!availability.inter?' disabled':''}`}>
+    <input type="radio" name="provider" value="inter" checked={provider==='inter'}
+     disabled={!availability?.inter} onChange={()=>setProvider('inter')}/>
+    <span className="payment-method-body">
+     <span className="payment-method-title">Inter — Pix PJ
+      <span className={`payment-badge${availability?.inter?' available':''}`}>{availability?.inter?'Disponível':'Em breve'}</span></span>
+     <p>Pix pela conta PJ do Inter quando essa integração estiver liberada.</p>
+    </span>
+   </label>
+  </div>
+  {action}
+ </section>;
+
+ const shell=(content:React.ReactNode)=><section className="checkout-shell">
+  <div className="checkout-top"><h1>Meu Carrinho</h1>
+   <Link className="checkout-continue" href="/#catalogo">Continuar Comprando</Link></div>
+  {content}
+  {msg&&<p className="notice" role="status">{msg}<br/>{pix}</p>}
+ </section>;
+
  if(!availability){
-  return <section className="panel"><h1>Checkout</h1><p>Verificando as formas de pagamento…</p></section>;
+  return shell(<div className="checkout-grid"><div>{itemsCard}{shippingCard}</div>
+   <div className="checkout-payment-col">{paymentCard(<p className="checkout-note">Verificando as formas de pagamento…</p>)}</div></div>);
  }
  if(!availability.onlinePaymentAvailable){
-  return <section className="panel">
-   <h1>Checkout</h1>
-   <p>Subtotal dos produtos: {money(s.total)}{chosen?` · Frete estimado: ${shippingCents===0?'Grátis':money(shippingCents/100)} · Total estimado: ${money(total)}`:''}</p>
-   <p className="notice">O pagamento online ainda não está liberado. Finalize sua compra pelo WhatsApp da loja — nenhum dado de pagamento é pedido aqui.</p>
-   <p><a className="btn" href="https://wa.me/5595981076408" target="_blank" rel="noreferrer">Finalizar pelo WhatsApp</a></p>
-  </section>;
+  return shell(<div className="checkout-grid"><div>{itemsCard}{shippingCard}</div>
+   <div className="checkout-payment-col">{paymentCard(<>
+    <p className="checkout-note">O pagamento online ainda não está liberado. Finalize sua compra pelo WhatsApp da loja — nenhum dado de pagamento é pedido aqui.</p>
+    <a className="btn checkout-main-action" href="https://wa.me/5595981076408" target="_blank" rel="noreferrer">Finalizar pelo WhatsApp</a>
+    <p className="ship-hint">Nunca compartilhe sua senha — a Giga Tech nunca pede senha por WhatsApp ou e-mail.</p>
+   </>)}</div></div>);
  }
 
- return <section className="panel">
-  <h1>Checkout</h1>
-  <p>Mercado Pago Pix/cartão ou Inter Pix PJ.</p>
-  <form onSubmit={submit}>
-   <label>Pagamento
-    <select name="provider" value={provider} onChange={e=>setProvider(e.target.value as Provider)}>
-     <option value="mercado_pago" disabled={!availability.mercado_pago}>Mercado Pago — Pix ou cartão</option>
-     <option value="inter" disabled={!availability.inter}>Inter Pix PJ</option>
-    </select>
-   </label>
-   <label>Nome<input name="name" required/></label>
-   <label>E-mail<input name="email" type="email" required/></label>
-   <label>Telefone / WhatsApp<input name="phone" type="tel" required placeholder="(95) 99999-9999"/></label>
-
-   <fieldset className="shipping-box">
-    <legend>Forma de entrega</legend>
-    <p className="ship-hint">Peso total do carrinho: {formatWeight(weightGrams)}. O frete depende do CEP e do peso.</p>
-    {missingForFree>0&&<p className="ship-place">Faltam {money(missingForFree/100)} em produtos para o frete econômico sair grátis.</p>}
-    <label>CEP de entrega
-     <input name="zip" inputMode="numeric" autoComplete="postal-code" placeholder="69300-000"
-      value={zip} onChange={e=>setZip(e.target.value)}/>
-    </label>
-    {cepMsg&&<p className="ship-place" role="status">{cepMsg}</p>}
-    {quoteError&&<p className="ship-hint" role="status">{quoteError}</p>}
-    {quoteLoading&&!quote
-     ? <p className="ship-hint">Calculando o frete…</p>
-     : <ShippingOptionsList quote={quote} zip={zip} selected={option} onSelect={setOption}/>}
-   </fieldset>
-
-   {option!=='pickup'&&<fieldset>
-    <legend>Endereço de entrega</legend>
-    <label>Destinatário<input name="recipient" required/></label>
-    <label>Rua<input name="street" required value={street} onChange={e=>setStreet(e.target.value)}/></label>
-    <label>Número<input name="number" required/></label>
-    <label>Complemento<input name="complement"/></label>
-    <label>Bairro<input name="district" required value={district} onChange={e=>setDistrict(e.target.value)}/></label>
-    <label>Cidade<input name="city" required value={city} onChange={e=>setCity(e.target.value)}/></label>
-    <label>UF<input name="state" required maxLength={2} value={state} onChange={e=>setState(e.target.value.toUpperCase())}/></label>
-    <label><input type="checkbox" name="saveAddress" style={{width:'auto'}}/> Salvar endereço na minha conta</label>
-   </fieldset>}
-
-   <label>Observações<textarea name="notes"/></label>
-   <p className="ship-hint">Nunca compartilhe sua senha — a Giga Tech nunca pede senha por WhatsApp ou e-mail.</p>
-
-   <div className="ship-totals" aria-label="Resumo de valores">
-    <div className="line"><span>Subtotal dos produtos</span><span>{money(s.total)}</span></div>
-    <div className="line"><span>Frete — {SHIPPING_OPTION_LABELS[option]}{option!=='pickup'&&quote?.zoneLabel?` (${quote.zoneLabel})`:''}</span>
-     <span>{!chosen?'informe o CEP':shippingCents===0?'Grátis':money(shippingCents/100)}</span></div>
-    <div className="line ship-total"><span>Total</span><span>{money(total)}</span></div>
-   </div>
-
-   <button className="btn" disabled={!s.items.length||sending||!chosen||!availability[provider]}>
+ return shell(<form onSubmit={submit}><div className="checkout-grid">
+  <div>{itemsCard}{shippingCard}
+   <section className="checkout-card checkout-form-fields"><h2>Dados para a entrega</h2>
+    <label>Nome<input name="name" required/></label>
+    <label>E-mail<input name="email" type="email" required/></label>
+    <label>Telefone / WhatsApp<input name="phone" type="tel" required placeholder="(95) 99999-9999"/></label>
+    {option!=='pickup'&&<fieldset>
+     <legend>Endereço de entrega</legend>
+     <label>Destinatário<input name="recipient" required/></label>
+     <label>Rua<input name="street" required value={street} onChange={e=>setStreet(e.target.value)}/></label>
+     <label>Número<input name="number" required/></label>
+     <label>Complemento<input name="complement"/></label>
+     <label>Bairro<input name="district" required value={district} onChange={e=>setDistrict(e.target.value)}/></label>
+     <label>Cidade<input name="city" required value={city} onChange={e=>setCity(e.target.value)}/></label>
+     <label>UF<input name="state" required maxLength={2} value={state} onChange={e=>setState(e.target.value.toUpperCase())}/></label>
+     <label><input type="checkbox" name="saveAddress" style={{width:'auto'}}/> Salvar endereço na minha conta</label>
+    </fieldset>}
+    <label>Observações<textarea name="notes"/></label>
+    <p className="ship-hint">Nunca compartilhe sua senha — a Giga Tech nunca pede senha por WhatsApp ou e-mail.</p>
+   </section>
+  </div>
+  <div className="checkout-payment-col">{paymentCard(
+   <button className="btn checkout-main-action" disabled={!s.items.length||sending||!chosen||!availability[provider]}>
     {sending?'Enviando...':`Finalizar pedido · ${money(total)}`}
-   </button>
-  </form>
-  {msg&&<p className="notice">{msg}<br/>{pix}</p>}
- </section>;
+   </button>)}
+  </div>
+ </div></form>);
 }
