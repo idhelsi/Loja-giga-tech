@@ -12,7 +12,19 @@ export function AuthDialog(){
  const [email,setEmail]=useState('');const [msg,setMsg]=useState('');const [busy,setBusy]=useState(false);
  const clear=useCartStore(s=>s.clear);
  const [user,setUser]=useState<{name:string;avatarUrl?:string|null}|null>(null);
+ const [panelOpen,setPanelOpen]=useState(false);
+ const panelRef=useRef<HTMLSpanElement>(null);
  useEffect(()=>{fetch('/api/auth/me').then(r=>r.ok?r.json():null).then(setUser).catch(()=>{})},[]);
+ useEffect(()=>{
+  if(!panelOpen)return;
+  const onKey=(e:KeyboardEvent)=>{if(e.key==='Escape')setPanelOpen(false)};
+  const onClick=(e:MouseEvent)=>{
+   if(panelRef.current&&!panelRef.current.contains(e.target as Node))setPanelOpen(false);
+  };
+  document.addEventListener('keydown',onKey);
+  document.addEventListener('mousedown',onClick);
+  return()=>{document.removeEventListener('keydown',onKey);document.removeEventListener('mousedown',onClick)};
+ },[panelOpen]);
  async function logout(){await fetch('/api/auth/logout',{method:'POST'});window.location.reload()}
  function open(){setStep('email');setMsg('');ref.current?.showModal()}
  async function post(url:string,body:unknown){
@@ -47,7 +59,27 @@ export function AuthDialog(){
   }finally{setBusy(false)}
  }
  return <>
-  {user?<span className="profile-chip"><Link href="/perfil" className="profile-link">{user.avatarUrl?<img src={user.avatarUrl} alt="" className="avatar"/>:<span className="avatar avatar-initial">{user.name.charAt(0).toUpperCase()}</span>}<span className="profile-name">{user.name.split(' ')[0]}</span></Link><button className="chip" onClick={logout}>Sair</button></span>:<button className="chip" onClick={open}>Entrar</button>}
+  {user?<span className="user-menu-wrap" ref={panelRef}>
+   <button type="button" className="user-avatar-btn" aria-label={`Abrir menu da conta de ${user.name}`}
+    aria-expanded={panelOpen} aria-haspopup="dialog" onClick={()=>setPanelOpen(v=>!v)}>
+    {user.avatarUrl?<img src={user.avatarUrl} alt="" className="avatar"/>:<span className="avatar avatar-initial">{user.name.charAt(0).toUpperCase()}</span>}
+    <span className="profile-name">{user.name.split(' ')[0]}</span>
+   </button>
+   {panelOpen&&<section className="user-panel" role="dialog" aria-label="Menu da minha conta">
+    <div className="user-panel-head">
+     {user.avatarUrl?<img src={user.avatarUrl} alt="" className="avatar avatar-large"/>:<span className="avatar avatar-large avatar-initial">{user.name.charAt(0).toUpperCase()}</span>}
+     <div><strong>Olá, {user.name.split(' ')[0]}!</strong><span>Minha conta</span></div>
+     <button type="button" className="icon-close" aria-label="Fechar menu da conta" onClick={()=>setPanelOpen(false)}>✕</button>
+    </div>
+    <nav className="user-panel-nav" aria-label="Minha conta">
+     <Link href="/pedidos" onClick={()=>setPanelOpen(false)}><span aria-hidden="true">▤</span> Meus pedidos</Link>
+     <Link href="/perfil" onClick={()=>setPanelOpen(false)}><span aria-hidden="true">◉</span> Meu perfil</Link>
+     <Link href="/carrinho" onClick={()=>setPanelOpen(false)}><span aria-hidden="true">🛒</span> Meu carrinho</Link>
+     <a href="https://wa.me/5595981076408" target="_blank" rel="noreferrer" onClick={()=>setPanelOpen(false)}><span aria-hidden="true">💬</span> WhatsApp da loja</a>
+    </nav>
+    <button type="button" className="user-panel-logout" onClick={logout}>Sair</button>
+   </section>}
+  </span>:<button className="chip" onClick={open}>Entrar</button>}
   <dialog ref={ref} className="auth-dialog">
    <form onSubmit={submit}>
     <h2>{step==='email'?'Entrar ou criar conta':step==='login'?'Bem-vindo de volta':'Criar conta'}</h2>
