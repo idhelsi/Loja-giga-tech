@@ -130,8 +130,7 @@ export function Header(){
   {menuOpen&&<div className="drawer-backdrop shop-drawer-backdrop" onClick={()=>setMenuOpen(false)}>
    <aside className="drawer shop-drawer" role="dialog" aria-modal="true" aria-label="Menu da loja"
     onClick={e=>e.stopPropagation()}>
-    <div className="shop-drawer-head"><span className="shop-drawer-head-spacer" aria-hidden="true"/><span className="logo shop-logo"><img className="logo-img" src="https://raw.githubusercontent.com/idhelsi/Loja-giga-tech/main/assets/image/logo.png" alt="Giga Tech"/></span>
-     <button type="button" className="icon-close" aria-label="Fechar menu" autoFocus onClick={()=>setMenuOpen(false)}>✕</button>
+    <div className="shop-drawer-head"><button type="button" className="shop-drawer-menu-btn" aria-label="Fechar menu" aria-expanded="true" autoFocus onClick={()=>setMenuOpen(false)}>☰</button><span className="logo shop-logo"><img className="logo-img" src="https://raw.githubusercontent.com/idhelsi/Loja-giga-tech/main/assets/image/logo.png" alt="Giga Tech"/></span>
     </div>
     <nav className="drawer-nav shop-drawer-nav" aria-label="Navegação principal">
      <Link href="/" onClick={closeAll}><span aria-hidden="true">⌂</span> Início</Link>
