@@ -1,0 +1,66 @@
+# Exemplo para rodar a Giga Tech fora do Coolify (teste local ou VM manual).
+# No Coolify, prefira o recurso "Dockerfile" — ele cuida de proxy/HTTPS e
+# injeta as variáveis pela interface; este arquivo serve de referência.
+#
+# Uso:
+#   cp .env.oracle.example .env.oracle   # preencher localmente, nunca commitar
+#   docker compose --profile migrate run --rm migrate   # 1) migrations
+#   docker compose up -d --build                        # 2) app
+#   curl http://127.0.0.1:3000/api/health
+services:
+  app:
+    build:
+      context: .
+      dockerfile: Dockerfile
+      args:
+        # Pública, embutida no build. Ajuste para o domínio final.
+        NEXT_PUBLIC_APP_URL: ${NEXT_PUBLIC_APP_URL:-}
+    image: giga-tech:latest
+    container_name: giga-tech
+    restart: unless-stopped
+    env_file:
+      - .env.oracle
+    environment:
+      NODE_ENV: production
+      PORT: "3000"
+      HOSTNAME: "0.0.0.0"
+    ports:
+      # Só localhost: quem expõe para a internet é o proxy (Coolify/Traefik)
+      # com HTTPS. Não troque para "3000:3000" em servidor público.
+      - "127.0.0.1:3000:3000"
+    healthcheck:
+      test: ["CMD", "node", "-e", "fetch('http://127.0.0.1:3000/api/health').then(r=>process.exit(r.ok?0:1)).catch(()=>process.exit(1))"]
+      interval: 30s
+      timeout: 5s
+      start_period: 20s
+      retries: 3
+    security_opt:
+      - no-new-privileges:true
+    cap_drop:
+      - ALL
+    logging:
+      driver: json-file
+      options:
+        max-size: "10m"
+        max-file: "3"
+    # Teto generoso para a VM A1 de 12 GB (app + Coolify + build).
+    mem_limit: 2g
+    cpus: 1.5
+
+  # Migrations separadas do start do app: rode uma vez por deploy que
+  # trouxer migration nova, DEPOIS do backup do Neon e ANTES de subir a
+  # versão nova. Para migrar, use a DATABASE_URL direta do Neon (sem
+  # "-pooler" no host) — o PgBouncer pode travar o migrate deploy.
+  migrate:
+    profiles: ["migrate"]
+    build:
+      context: .
+      dockerfile: Dockerfile
+      target: migrator
+    image: giga-tech-migrator:latest
+    env_file:
+      - .env.oracle
+    security_opt:
+      - no-new-privileges:true
+    cap_drop:
+      - ALL
