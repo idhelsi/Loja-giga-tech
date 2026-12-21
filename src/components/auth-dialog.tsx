@@ -3,6 +3,7 @@ import {useEffect,useRef,useState} from 'react';
 import Link from 'next/link';
 import {useCartStore} from '@/lib/store';
 import {identifySchema,loginSchema,registerSchema} from '@/lib/validation';
+import {useLocale} from './locale-provider';
 type Step='email'|'login'|'register';
 // Dialog em etapas (padrão B7Store): e-mail -> login ou cadastro.
 // Montado sempre no header (fechado), abre sem flash de página nova.
@@ -11,6 +12,7 @@ export function AuthDialog(){
  const [step,setStep]=useState<Step>('email');
  const [email,setEmail]=useState('');const [msg,setMsg]=useState('');const [busy,setBusy]=useState(false);
  const clear=useCartStore(s=>s.clear);
+ const {t}=useLocale();
  const [user,setUser]=useState<{name:string;avatarUrl?:string|null}|null>(null);
  const [panelOpen,setPanelOpen]=useState(false);
  const panelRef=useRef<HTMLSpanElement>(null);
@@ -75,22 +77,22 @@ export function AuthDialog(){
     aria-expanded={panelOpen} aria-haspopup="dialog" onClick={()=>setPanelOpen(v=>!v)}>
     {user.avatarUrl?<img src={user.avatarUrl} alt="" className="avatar"/>:<span className="avatar avatar-initial">{user.name.charAt(0).toUpperCase()}</span>}
    </button>
-   {panelOpen&&<section className="user-panel" role="dialog" aria-label="Menu da minha conta">
+   {panelOpen&&<section className="user-panel" role="dialog" aria-label={t.accountMenu}>
     <div className="user-panel-head">
      {user.avatarUrl?<img src={user.avatarUrl} alt="" className="avatar avatar-large"/>:<span className="avatar avatar-large avatar-initial">{user.name.charAt(0).toUpperCase()}</span>}
-     <div><strong>Olá, {user.name.split(' ')[0]}!</strong><span>Minha conta</span></div>
+     <div><strong>{t.hello}, {user.name.split(' ')[0]}!</strong><span>{t.myAccount}</span></div>
      <button type="button" className="icon-close" aria-label="Fechar menu da conta" onClick={()=>setPanelOpen(false)}>✕</button>
     </div>
-    <nav className="user-panel-nav" aria-label="Minha conta">
-     <Link href="/pedidos" onClick={()=>setPanelOpen(false)}><span aria-hidden="true">▤</span> Meus pedidos</Link>
-     <Link href="/perfil" onClick={()=>setPanelOpen(false)}><span aria-hidden="true">◉</span> Meu perfil</Link>
-     <Link href="/carrinho" onClick={()=>setPanelOpen(false)}><span aria-hidden="true">🛒</span> Meu carrinho</Link>
-     <Link href="/duvidas" onClick={()=>setPanelOpen(false)}><span aria-hidden="true">? </span> Perguntas frequentes</Link>
-     <a href="https://wa.me/5595981076408" target="_blank" rel="noreferrer" onClick={()=>setPanelOpen(false)}><span aria-hidden="true">💬</span> WhatsApp da loja</a>
+    <nav className="user-panel-nav" aria-label={t.myAccount}>
+     <Link href="/pedidos" onClick={()=>setPanelOpen(false)}><span aria-hidden="true">▤</span> {t.myOrders}</Link>
+     <Link href="/perfil" onClick={()=>setPanelOpen(false)}><span aria-hidden="true">◉</span> {t.myProfile}</Link>
+     <Link href="/carrinho" onClick={()=>setPanelOpen(false)}><span aria-hidden="true">🛒</span> {t.myCart}</Link>
+     <Link href="/duvidas" onClick={()=>setPanelOpen(false)}><span aria-hidden="true">? </span> {t.faq}</Link>
+     <a href="https://wa.me/5595981076408" target="_blank" rel="noreferrer" onClick={()=>setPanelOpen(false)}><span aria-hidden="true">💬</span> {t.whatsappStore}</a>
     </nav>
-    <button type="button" className="user-panel-logout" onClick={logout}>Sair</button>
+    <button type="button" className="user-panel-logout" onClick={logout}>{t.logout}</button>
    </section>}
-  </span>:<button className="chip" onClick={open}>Entrar</button>}
+  </span>:<button className="chip" onClick={open}>{t.login}</button>}
   <dialog ref={ref} className="auth-dialog">
    <form onSubmit={submit}>
     <h2>{step==='email'?'Entrar ou criar conta':step==='login'?'Bem-vindo de volta':'Criar conta'}</h2>

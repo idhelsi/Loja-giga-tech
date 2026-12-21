@@ -240,12 +240,16 @@ model ShippingConfig {
   updatedAt DateTime @updatedAt
 }
 
-// Configuração da loja (aba "Pagamento" do admin). Linha única
-// id="default": % de desconto Pix sobre os produtos (0 = desligado,
-// máximo 50 validado na API). Lido com fallback 0 sem banco/linha.
+// Configuração da loja (abas "Pagamento" e "Redes sociais" do
+// admin). Linha única id="default": % de desconto Pix sobre os
+// produtos (0 = desligado, máximo 50 validado na API) e URLs das
+// redes sociais. Lido com fallback sem banco/linha.
 model StoreConfig {
   id String @id @default("default")
   pixDiscountPercent Int @default(0)
+  // URLs das redes sociais do rodapé (aba "Redes sociais" do admin).
+  // Padrão: só o Instagram real da loja; vazio = ícone escondido.
+  socialLinks Json @default("{\"instagram\": \"https://www.instagram.com/giga_techimport/\"}")
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt
 }

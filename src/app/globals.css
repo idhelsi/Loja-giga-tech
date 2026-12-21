@@ -523,3 +523,51 @@ body.shop-menu-open main,body.shop-menu-open footer{transform:translateX(var(--s
  .shop-header .shop-search{max-width:none;margin:0}
  .shop-brandbar .shop-logo .logo-img{height:40px;max-width:118px}
 }
+
+/* Rodapé estilo Nuuvem adaptado à Giga Tech (preto/verde #06ed9d,
+   design antigo preservado): colunas Seguir/Institucional/Ajuda,
+   seletores brancos arredondados de idioma e região, faixa inferior
+   com a marca. Só acrescenta — header/cards/frete/Pix intactos. */
+.site-footer{padding:44px 5vw 26px}
+.site-footer-area{grid-template-columns:1.2fr 1fr 1.2fr;max-width:1140px}
+.footer-socials{display:flex;flex-wrap:wrap;gap:10px;margin:2px 0 8px}
+.footer-social{display:grid;place-items:center;width:44px;height:44px;border-radius:50%;border:1px solid #06ed9d66;color:#fff;background:#101512;transition:background .2s,color .2s,border-color .2s}
+.footer-social:hover,.footer-social:focus-visible{background:#06ed9d;color:#04120b;border-color:#06ed9d;outline:none}
+.footer-link{display:block;margin:12px 0;color:#e6f4ec}
+.footer-link:hover,.footer-link:focus-visible{color:#06ed9d;text-decoration:underline;text-underline-offset:3px;outline:none}
+.footer-payment{margin-top:18px;border-top:1px solid #ffffff1f;padding-top:14px}
+.footer-payment-title{display:block;font-size:13px;font-weight:800;text-transform:uppercase;letter-spacing:.06em;color:#06ed9d}
+.footer-payment .footer-line{margin:10px 0 4px}
+.footer-payment small{opacity:.72}
+.footer-locale-row{display:flex;flex-wrap:wrap;gap:12px;max-width:1140px;margin:34px auto 0}
+.footer-select-wrap{position:relative}
+.footer-select{display:inline-flex;align-items:center;gap:8px;background:#fff;color:#17202b;border:0;border-radius:999px;padding:11px 18px;font:inherit;font-weight:700;cursor:pointer;box-shadow:0 8px 24px rgba(0,0,0,.28)}
+.footer-select:hover,.footer-select:focus-visible{box-shadow:0 0 0 2px #06ed9d,0 8px 24px rgba(0,0,0,.28);outline:none}
+.footer-select-chevron{color:#5b6572;transition:transform .2s ease}
+.footer-select-chevron.open{transform:rotate(180deg)}
+.footer-select-panel{position:absolute;left:0;bottom:calc(100% + 10px);z-index:1002;background:#fff;color:#17202b;border-radius:18px;padding:8px;box-shadow:0 22px 55px rgba(0,0,0,.45)}
+.footer-lang-panel{display:flex;flex-direction:column;min-width:190px}
+.footer-select-panel button{border:0;background:transparent;color:inherit;font:inherit;text-align:left;padding:11px 14px;border-radius:11px;cursor:pointer}
+.footer-select-panel button:hover,.footer-select-panel button:focus-visible{background:#e9fdf4;outline:none}
+.footer-select-panel button.selected{font-weight:800;background:#d9fbe9}
+.footer-region-panel{width:min(520px,calc(100vw - 32px));padding:12px}
+.footer-region-panel input{margin:0 0 10px;background:#fff;color:#17202b;border:1px solid #d5dae1;border-radius:12px;padding:11px 14px}
+.footer-region-panel input::placeholder{color:#77808c}
+.footer-region-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:2px;max-height:300px;overflow-y:auto;padding-right:4px}
+.footer-region-grid button{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-size:14px;padding:10px 12px}
+.footer-region-empty{grid-column:1/-1;text-align:center;opacity:.6;margin:12px 0}
+.footer-locale-note{max-width:1140px;margin:14px auto 0;color:#ffe9a8;font-size:14px;line-height:1.5}
+.footer-bottom{display:flex;flex-wrap:wrap;align-items:center;gap:8px 22px;max-width:1140px;margin:26px auto 0;border-top:1px solid #ffffff22;padding-top:20px}
+.footer-brand{font-family:var(--font-montserrat),Montserrat,Arial,sans-serif;font-size:20px;font-weight:800;letter-spacing:2px;color:#fff}
+.footer-brand span{color:#06ed9d}
+.footer-rights-line{color:#c9d1cc;font-size:14px}
+.legal-panel h2{color:#06ed9d;font-size:20px;margin:26px 0 8px}
+.legal-panel p{line-height:1.65;color:#e6f4ec}
+.legal-panel a{color:#06ed9d;text-decoration:underline;text-underline-offset:3px}
+@media(max-width:900px){.site-footer-area{grid-template-columns:1fr 1fr}}
+@media(max-width:640px){
+ .site-footer{padding:36px 20px 24px}
+ .site-footer-area{grid-template-columns:1fr;gap:26px}
+ .footer-region-grid{grid-template-columns:repeat(2,minmax(0,1fr))}
+ .footer-bottom{flex-direction:column;align-items:flex-start;gap:6px}
+}
