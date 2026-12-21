@@ -571,3 +571,29 @@ body.shop-menu-open main,body.shop-menu-open footer{transform:translateX(var(--s
  .footer-region-grid{grid-template-columns:repeat(2,minmax(0,1fr))}
  .footer-bottom{flex-direction:column;align-items:flex-start;gap:6px}
 }
+
+/* Footer Nuuvem layout (cores Giga Tech) */
+.old-footer{background:#080a09;border-top:1px solid rgba(6,237,157,.35);color:#fff;padding:0}
+.site-footer{padding:0}
+.site-footer-area{max-width:1540px;margin:0 auto;padding:82px 42px 0;display:grid;grid-template-columns:minmax(320px,1fr) 300px 300px;gap:60px}
+.footer-title{font-size:21px;line-height:1.2;text-transform:none;color:#fff;font-weight:800;margin:0 0 30px}
+.footer-bar{display:none}
+.footer-socials{gap:24px;margin:0}
+.footer-social{width:24px;height:24px;border:0;border-radius:0;background:transparent;color:#fff}
+.footer-social:hover,.footer-social:focus-visible{background:transparent;color:#06ed9d}
+.footer-link,.footer-line{margin:0 0 28px;color:#9db3a8;font-size:17px}
+.footer-link:hover,.footer-link:focus-visible,.footer-line:hover{color:#fff;text-decoration:none}
+.footer-ball{display:none}
+.footer-payment{margin-top:0;border-top:0;padding-top:0}
+.footer-payment-title{display:none}
+.footer-payment small{display:block;margin:-18px 0 28px;color:#718078}
+.footer-locale-row{max-width:1540px;margin:104px auto 0;padding:0 42px;display:flex;gap:42px}
+.footer-select{background:transparent;color:#fff;padding:6px 0;border-radius:0;box-shadow:none;font-size:17px;font-weight:700;gap:9px}
+.footer-select:hover,.footer-select:focus-visible{box-shadow:none;color:#06ed9d}
+.footer-select-chevron{color:#fff}
+.footer-locale-note{max-width:1540px;margin:22px auto 0;padding:0 42px}
+.footer-bottom{max-width:1540px;margin:74px auto 0;padding:42px;border-top:1px solid rgba(6,237,157,.28);display:flex;align-items:center;gap:18px}
+.footer-brand{font-size:25px}
+.footer-rights-line{margin-left:auto;text-align:right;color:#9db3a8;font-size:12px}
+@media(max-width:900px){.site-footer-area{grid-template-columns:1fr 1fr;padding:56px 24px 0;gap:44px}.footer-widget:first-child{grid-column:1/-1}.footer-locale-row,.footer-locale-note{padding-left:24px;padding-right:24px;margin-top:64px}.footer-bottom{padding:32px 24px;margin-top:52px}}
+@media(max-width:560px){.site-footer-area{grid-template-columns:1fr}.footer-locale-row{flex-wrap:wrap;gap:22px}.footer-bottom{align-items:flex-start;flex-direction:column}.footer-rights-line{margin-left:0;text-align:left}}

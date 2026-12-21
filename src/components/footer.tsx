@@ -268,7 +268,7 @@ export function Footer() {
             target="_blank"
             rel="noopener noreferrer"
           >
-            <span className="footer-ball whatsapp">W</span>(95) 98107-6408
+            <span className="footer-ball whatsapp" aria-hidden="true">☎</span>(95) 98107-6408
           </a>
           <Link className="footer-link" href="/duvidas">{t.supportFaq}</Link>
           <Link className="footer-link" href="/termos">{t.terms}</Link>
