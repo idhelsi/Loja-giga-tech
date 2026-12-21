@@ -504,3 +504,22 @@ body.shop-menu-open main,body.shop-menu-open footer{transform:translateX(var(--s
 .shop-drawer-head{gap:12px;padding-left:20px;padding-right:20px}
 .shop-drawer-menu-btn{display:grid;place-items:center;width:44px;height:44px;flex:none;border:0;border-radius:12px;background:#06ed9d;color:#04120b;font-size:22px;line-height:1;cursor:pointer;padding:0}
 @media(max-width:767px){.shop-header{gap:10px}.shop-drawer-head{gap:10px;padding-left:14px;padding-right:14px}}
+
+/* Logo imóvel (Douglas 2026-12-20): hambúrguer+logo são UM elemento fixo
+   no canto (mesmo DOM aberto/fechado) — abrir só pinta a caixinha atrás
+   do hambúrguer e mostra o painel; a logo não se move nem 1px. */
+:root{--brand-left:20px;--brand-top:15px;--brand-gap:12px;--brand-size:44px}
+.shop-brandbar{position:fixed;left:var(--brand-left);top:var(--brand-top);height:var(--brand-size);display:flex;align-items:center;gap:var(--brand-gap);z-index:1002}
+.shop-brandbar .shop-menu-btn{width:var(--brand-size);height:var(--brand-size);flex:none;border:0!important;background:transparent;border-radius:12px;font-size:24px;line-height:1;padding:0;cursor:pointer;color:inherit}
+.shop-brandbar.open .shop-menu-btn{background:#06ed9d;color:#04120b}
+.shop-brandbar .shop-logo{height:var(--brand-size);display:flex;align-items:center;line-height:1;justify-self:start}
+.shop-brandbar .shop-logo .logo-img{height:44px;width:auto;max-width:150px;object-fit:contain;display:block}
+.shop-header{grid-template-columns:minmax(0,1fr) auto;padding:14px 20px 14px 248px;min-height:72px}
+.shop-header .shop-search{max-width:680px;margin:0 auto}
+.shop-drawer{padding-top:calc(var(--brand-top) + var(--brand-size) + 18px)}
+@media(max-width:767px){
+ :root{--brand-left:14px;--brand-top:12px;--brand-gap:10px}
+ .shop-header{grid-template-columns:minmax(0,1fr) auto;grid-template-areas:". actions" "search search";padding:12px 14px;min-height:68px}
+ .shop-header .shop-search{max-width:none;margin:0}
+ .shop-brandbar .shop-logo .logo-img{height:40px;max-width:118px}
+}
