@@ -27,6 +27,19 @@ export const shippingOptionSchema=z.enum(['pickup','standard','express']);
 // (= PIX_DISCOUNT_MAX em pix-discount.ts; sem import p/ os testes Node); 0 desliga.
 export const storeConfigSchema=z.object({pixDiscountPercent:z.number().int().min(0).max(50)});
 export type StoreConfigInput=z.infer<typeof storeConfigSchema>;
+// Redes sociais (aba "Redes sociais" do admin): cada rede é uma URL
+// http(s) válida ou vazio (vazio = ícone escondido no rodapé). A
+// regra de URL é a mesma de src/lib/social-links.ts, repetida aqui
+// sem import para os testes Node carregarem este arquivo direto.
+const socialUrlSchema=z.string().trim().max(500).refine(v=>{
+ if(!v)return true;
+ try{const u=new URL(v);return (u.protocol==='https:'||u.protocol==='http:')&&u.hostname.includes('.')&&!u.username&&!u.password}catch{return false}
+},'URL inválida: use um endereço completo, começando com https://');
+export const socialLinksSchema=z.object({
+ instagram:socialUrlSchema,facebook:socialUrlSchema,x:socialUrlSchema,
+ youtube:socialUrlSchema,tiktok:socialUrlSchema,discord:socialUrlSchema,
+ twitch:socialUrlSchema,linkedin:socialUrlSchema});
+export type SocialLinksInput=z.infer<typeof socialLinksSchema>;
 // paymentMethod: Pix tem o desconto configurado; cartão paga o preço cheio.
 // Inter é só Pix — cartão com provider inter é recusado aqui e no servidor.
 export const checkoutSchema=z.object({provider:z.enum(['mercado_pago','inter']),paymentMethod:z.enum(['pix','card']).default('pix'),name:z.string().trim().min(2).max(100),email:z.string().trim().email(),phone:z.string().trim().min(8).max(30).regex(/^[+\d][\d\s()+-]*$/,'Telefone inválido'),shippingOption:shippingOptionSchema.default('standard'),notes:z.string().max(1000).optional(),
