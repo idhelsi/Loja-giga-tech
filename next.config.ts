@@ -1,6 +1,9 @@
 import type {NextConfig} from 'next';
 const csp=["default-src 'self'","script-src 'self' 'unsafe-inline'","style-src 'self' 'unsafe-inline'","img-src 'self' data: blob: https:","font-src 'self' data:","connect-src 'self'","object-src 'none'","base-uri 'self'","form-action 'self'","frame-ancestors 'none'"].join('; ');
-const config:NextConfig={async headers(){return[{source:'/:path*',headers:[
+// output standalone só no build Docker (Oracle/Coolify), que define
+// NEXT_OUTPUT_STANDALONE=1. Na Vercel a variável não existe e o build
+// segue exatamente como antes.
+const config:NextConfig={...(process.env.NEXT_OUTPUT_STANDALONE==='1'?{output:'standalone' as const}:{}),async headers(){return[{source:'/:path*',headers:[
 {key:'Content-Security-Policy',value:csp},
 {key:'Cross-Origin-Opener-Policy',value:'same-origin'},
 {key:'Cross-Origin-Resource-Policy',value:'same-origin'},
