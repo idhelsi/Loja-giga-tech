@@ -2,6 +2,7 @@
 import {useEffect,useMemo,useRef,useState} from 'react';
 import {money,type Product} from '@/lib/product-types';
 import {SHIPPING_ZONE_IDS,type ShippingConfigData,type ShippingZoneId} from '@/lib/shipping';
+import {SOCIAL_NETWORKS,type SocialKey,type SocialLinks} from '@/lib/social-links';
 type Form={name:string;slug:string;description:string;categorySlug:string;categoryName:string;price:string;oldPrice:string;stock:string;weightGrams:string;widthCm:string;heightCm:string;depthCm:string;imageUrl:string;icon:string;badge:string;delivery:string;status:string;featured:boolean};
 type Review={id:string;name:string;rating:number;comment:string;approved:boolean;createdAt:string;productName:string};
 type SupportThread={id:string;name:string;contact:string;customer?:{id:string;name:string;email:string}|null;legacyVisitor?:boolean;faqQuestion?:string|null;message:string;status:string;createdAt:string;replies:{id:string;author:string;body:string;createdAt:string}[]};
@@ -9,7 +10,7 @@ type Faq={id:string;slug:string;question:string;answer:string;sortOrder:number;a
 type FaqForm={question:string;answer:string;sortOrder:string;active:boolean};
 type OrderItem={quantity?:number;productName?:string};
 type Order={id?:string;code?:string;status?:string;subtotalCents?:number;discountCents?:number;pixDiscountPercent?:number;shippingCents?:number;shippingMethod?:string;shippingZone?:string;shippingEta?:string;shippingWeightGrams?:number;shipZip?:string;shipCity?:string;shipState?:string;totalCents?:number;customerName?:string;customerEmail?:string;phone?:string;deliveryMethod?:string;createdAt?:string;customer?:{name?:string;email?:string}|null;items?:OrderItem[]};
-type Tab='produtos'|'pedidos'|'avaliacoes'|'entrega'|'pagamento'|'perguntas'|'duvidas';
+type Tab='produtos'|'pedidos'|'avaliacoes'|'entrega'|'pagamento'|'redes'|'perguntas'|'duvidas';
 type ZoneForm={label:string;base:string;extra:string;stdMin:string;stdMax:string;expMin:string;expMax:string;active:boolean};
 type ShipForm={pickupEnabled:boolean;freeAbove:string;expressPercent:string;zones:Record<ShippingZoneId,ZoneForm>};
 const centsToReais=(c:number)=>(c/100).toFixed(2).replace('.',',');
@@ -57,6 +58,7 @@ export default function Page(){
  const [support,setSupport]=useState<SupportThread[]>([]);const [replyDraft,setReplyDraft]=useState<Record<string,string>>({});
  const [shipForm,setShipForm]=useState<ShipForm|null>(null);const [shipMsg,setShipMsg]=useState('');const [shipSaving,setShipSaving]=useState(false);
  const [pixPercent,setPixPercent]=useState<string|null>(null);const [pixMsg,setPixMsg]=useState('');const [pixSaving,setPixSaving]=useState(false);
+ const [social,setSocial]=useState<SocialLinks|null>(null);const [socialMsg,setSocialMsg]=useState('');const [socialSaving,setSocialSaving]=useState(false);
  const [faqs,setFaqs]=useState<Faq[]>([]);const [faqForm,setFaqForm]=useState<FaqForm>(emptyFaq);const [editingFaq,setEditingFaq]=useState('');const [faqDrawerOpen,setFaqDrawerOpen]=useState(false);const [faqSearch,setFaqSearch]=useState('');
  const [form,setForm]=useState<Form>(empty);const [editing,setEditing]=useState('');const [drawerOpen,setDrawerOpen]=useState(false);
  const [msg,setMsg]=useState('');const [formMsg,setFormMsg]=useState('');
@@ -85,7 +87,7 @@ export default function Page(){
    if(s&&s.ok)setSupport(await s.json());
    if(sh.ok)setShipForm(shipFormFrom(await sh.json()));
    if(fq.ok)setFaqs(await fq.json());
-   if(pc.ok){const cfg=await pc.json();setPixPercent(String(cfg.pixDiscountPercent??0))}
+   if(pc.ok){const cfg=await pc.json();setPixPercent(String(cfg.pixDiscountPercent??0));if(cfg.socialLinks)setSocial(cfg.socialLinks)}
   }catch{setActive(false);setMsg('Não consegui validar a chave agora. Tente de novo.')}
   finally{setChecking(false)}
  }
@@ -103,7 +105,7 @@ export default function Page(){
  function openNew(){setEditing('');setForm(empty);setFormMsg('');setDrawerOpen(true)}
  function openEdit(p:Product){setEditing(p.id);setFormMsg('');setForm({name:p.name,slug:p.slug,description:p.description,categorySlug:p.category,categoryName:p.categoryName||p.category,price:String(p.price),oldPrice:p.oldPrice?String(p.oldPrice):'',stock:String(p.stock),weightGrams:String(p.weightGrams??500),widthCm:p.widthCm?String(p.widthCm):'',heightCm:p.heightCm?String(p.heightCm):'',depthCm:p.depthCm?String(p.depthCm):'',imageUrl:p.imageUrl||'',icon:p.icon,badge:p.badge||'',delivery:p.delivery,status:p.status||'ACTIVE',featured:!!p.featured});setDrawerOpen(true)}
  function closeDrawer(){setDrawerOpen(false);setEditing('');setForm(empty);setFormMsg('')}
- function logout(){sessionStorage.removeItem(TOKEN_KEY);setToken('');setActive(false);setProducts([]);setOrders([]);setReviews([]);setSupport([]);setFaqs([]);setShipForm(null);setPixPercent(null);setPixMsg('');closeDrawer();closeFaqDrawer();setMsg('Admin desativado nesta aba.')}
+ function logout(){sessionStorage.removeItem(TOKEN_KEY);setToken('');setActive(false);setProducts([]);setOrders([]);setReviews([]);setSupport([]);setFaqs([]);setShipForm(null);setPixPercent(null);setPixMsg('');setSocial(null);setSocialMsg('');closeDrawer();closeFaqDrawer();setMsg('Admin desativado nesta aba.')}
  const setZone=(id:ShippingZoneId,k:keyof ZoneForm,v:string|boolean)=>setShipForm(f=>f?{...f,zones:{...f.zones,[id]:{...f.zones[id],[k]:v}}}:f);
  async function saveShipping(e:React.FormEvent){e.preventDefault();if(!shipForm||shipSaving)return;setShipSaving(true);setShipMsg('');
   const body:ShippingConfigData={
@@ -134,6 +136,17 @@ export default function Page(){
    else setPixMsg(d.message||'Erro ao salvar o desconto Pix.');
   }catch{setPixMsg('Erro de conexão ao salvar o desconto Pix.')}
   finally{setPixSaving(false)}}
+ async function saveSocialLinks(e:React.FormEvent){e.preventDefault();if(!social||socialSaving)return;
+  const body=Object.fromEntries(SOCIAL_NETWORKS.map(n=>[n.key,(social[n.key]||'').trim()])) as SocialLinks;
+  for(const n of SOCIAL_NETWORKS){const v=body[n.key];if(v&&!/^https?:\/\/[^\s]+\.[^\s]+$/.test(v)){setSocialMsg(`Confira o link do ${n.label}: use a URL completa, começando com https:// — ou deixe vazio para esconder o ícone.`);return}}
+  setSocialSaving(true);setSocialMsg('');
+  try{
+   const r=await fetch('/api/admin/store-config',{method:'PUT',headers:headers(),body:JSON.stringify({socialLinks:body})});
+   const d=await r.json().catch(()=>({}));
+   if(r.ok){if(d.socialLinks)setSocial(d.socialLinks);setSocialMsg('✅ Redes sociais salvas. Os ícones do rodapé já mostram só os links preenchidos.')}
+   else setSocialMsg(d.message||'Erro ao salvar as redes sociais.');
+  }catch{setSocialMsg('Erro de conexão ao salvar as redes sociais.')}
+  finally{setSocialSaving(false)}}
  async function onImage(file?:File){if(!file)return;if(!file.type.startsWith('image/')){setFormMsg('Escolha um arquivo de imagem.');return}
   const bmp=await createImageBitmap(file);const scale=Math.min(1,900/bmp.width);const c=document.createElement('canvas');c.width=Math.round(bmp.width*scale);c.height=Math.round(bmp.height*scale);c.getContext('2d')!.drawImage(bmp,0,0,c.width,c.height);set('imageUrl',c.toDataURL('image/jpeg',0.82));setFormMsg('Imagem pronta. Salve o produto para gravar.')}
  async function submit(e:React.FormEvent){e.preventDefault();
@@ -196,6 +209,7 @@ export default function Page(){
     <button type="button" className={`chip${tab==='avaliacoes'?' active':''}`} aria-pressed={tab==='avaliacoes'} onClick={()=>setTab('avaliacoes')}>Avaliações ({reviews.length})</button>
     <button type="button" className={`chip${tab==='entrega'?' active':''}`} aria-pressed={tab==='entrega'} onClick={()=>setTab('entrega')}>🚚 Entrega</button>
     <button type="button" className={`chip${tab==='pagamento'?' active':''}`} aria-pressed={tab==='pagamento'} onClick={()=>setTab('pagamento')}>💳 Pagamento</button>
+    <button type="button" className={`chip${tab==='redes'?' active':''}`} aria-pressed={tab==='redes'} onClick={()=>setTab('redes')}>🌐 Redes sociais</button>
     <button type="button" className={`chip${tab==='perguntas'?' active':''}`} aria-pressed={tab==='perguntas'} onClick={()=>setTab('perguntas')}>Perguntas frequentes ({faqs.length})</button>
     {HAS_SUPPORT&&<button type="button" className={`chip${tab==='duvidas'?' active':''}`} aria-pressed={tab==='duvidas'} onClick={()=>setTab('duvidas')}>Conversas ({openSupport} abertas)</button>}
    </nav>
@@ -286,6 +300,19 @@ export default function Page(){
     {pixPercent!==null&&<form onSubmit={savePixDiscount}>
      <label>Desconto Pix (%)<input type="number" min="0" max="50" step="1" inputMode="numeric" value={pixPercent} onChange={e=>setPixPercent(e.target.value)}/><small>Número inteiro de 0 a 50. Ex.: 5 = 5% de desconto nos produtos pagando no Pix.</small></label>
      <button className="btn" disabled={pixSaving}>{pixSaving?'Salvando…':'Salvar desconto Pix'}</button>
+    </form>}
+   </div>}
+
+   {tab==='redes'&&<div>
+    <h2>Redes sociais do rodapé</h2>
+    <p className="ship-hint">Cole o link completo de cada rede que a loja tem (começando com <b>https://</b>). O ícone aparece no rodapé, na coluna “Seguir a Giga Tech”, e abre em nova aba. <b>Campo vazio = ícone escondido</b> — por isso só o Instagram vem preenchido. Salvou, vale na hora.</p>
+    {socialMsg&&<p className="notice" role="status">{socialMsg}</p>}
+    {!social&&<p>Carregando as redes sociais…</p>}
+    {social&&<form onSubmit={saveSocialLinks}>
+     <div className="ship-admin-grid">
+      {SOCIAL_NETWORKS.map(n=><label key={n.key}>{n.label}<input type="url" inputMode="url" placeholder={n.placeholder} value={social[n.key]||''} onChange={e=>setSocial(f=>f?{...f,[n.key as SocialKey]:e.target.value}:f)}/><small>Vazio esconde o ícone do {n.label}.</small></label>)}
+     </div>
+     <button className="btn" disabled={socialSaving}>{socialSaving?'Salvando…':'Salvar redes sociais'}</button>
     </form>}
    </div>}
 
